@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, Compass, BookOpen, Cpu, ShieldAlert, FileText, CornerDownRight, Rocket, ScrollText, ShieldCheck, ClipboardCheck, Bug, Lock } from "lucide-react";
+import { Search, Compass, BookOpen, Cpu, ShieldAlert, FileText, CornerDownRight, Rocket, ScrollText, ShieldCheck, ClipboardCheck, Bug, Lock, Plug } from "lucide-react";
 
 interface SidebarItem {
   title: string;
@@ -49,6 +49,9 @@ const DOCS_INDEX: SearchIndexItem[] = [
   // Page: Envelope encryption (seal)
   { title: "Envelope Encryption (@withnen/seal)", href: "/docs/seal", type: "page", content: "Session-less public-key envelope encryption. Seal a payload to an ML-KEM-768 recipient key. Field-level encryption (sealFields), encrypted webhooks (sealWebhook), sealed forms and uploads and images (sealBlob, openObjectURL). Re-exported from client and server." },
 
+  // Page: Framework adapters
+  { title: "Express & Fastify (@withnen/adapters)", href: "/docs/adapters", type: "page", content: "Run Nen outside Next.js. mountNenExpressRoutes, nenExpress, registerNenFastifyRoutes, nenFastify, toNodeHandler. Zero dependency on either framework, same withNen engine and protocol." },
+
   // Page: Architecture Detail
   { title: "Under the Hood", href: "/docs/architecture", type: "page", content: "Deep dive into Nen architecture." },
   { title: "The WebAssembly Core (core-crypto)", href: "/docs/architecture#the-webassembly-core-core-crypto", type: "heading", page: "Under the Hood", content: "Rust-compiled Wasm core running ML-KEM and ML-DSA natively." },
@@ -84,7 +87,7 @@ const DOCS_INDEX: SearchIndexItem[] = [
 
 // Pages that are a single stable contract across protocol versions — they keep
 // their canonical /docs/* URL and are never prefixed with a version segment.
-const VERSION_INDEPENDENT = new Set(["/docs/error-codes", "/docs/changelog", "/docs/seal"]);
+const VERSION_INDEPENDENT = new Set(["/docs/error-codes", "/docs/changelog", "/docs/seal", "/docs/adapters"]);
 
 export function DocsSidebar() {
   const pathname = usePathname();
@@ -127,6 +130,7 @@ export function DocsSidebar() {
         { title: "Installation", href: "/docs/installation", icon: <Compass className="w-4 h-4" /> },
         { title: "Usage", href: "/docs/usage", icon: <Cpu className="w-4 h-4" /> },
         { title: "Envelope Encryption", href: "/docs/seal", icon: <Lock className="w-4 h-4" /> },
+        { title: "Express & Fastify", href: "/docs/adapters", icon: <Plug className="w-4 h-4" /> },
       ],
     },
     {

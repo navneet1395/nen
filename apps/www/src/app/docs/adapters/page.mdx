@@ -1,0 +1,110 @@
+export const metadata = {
+  title: "Express & Fastify (@withnen/adapters) | Nen Docs",
+  description:
+    "Run Nen outside Next.js. Mount the session routes and protect endpoints on Express or Fastify with @withnen/adapters — zero dependency on either framework, built on the same withNen engine.",
+};
+
+# Express & Fastify — `@withnen/adapters`
+
+Everything in `@withnen/server` — `withNen`, `handleHandshake`, `handleRotate`,
+`handleTerminate`, `handleRekey`, `handleStatus` — already speaks the Fetch
+`Request -> Response` interface. That's what makes the Next.js Route Handler
+quickstart a few lines: those functions *are* Route Handlers. `@withnen/adapters`
+brings the same handlers to Node frameworks that don't speak Fetch natively.
+
+It has **no runtime dependency on Express or Fastify** — both expose the
+underlying Node `IncomingMessage`/`ServerResponse` (`req`/`res` in Express,
+`request.raw`/`reply.raw` in Fastify), so one small conversion layer covers
+both, and works across major versions of either framework.
+
+## Install
+
+```bash
+npm install @withnen/adapters @withnen/server
+```
+
+## Express
+
+```ts
+import express from "express";
+import { setSessionStore, RedisSessionStore } from "@withnen/server";
+import { mountNenExpressRoutes, nenExpress } from "@withnen/adapters/express";
+
+const app = express();
+setSessionStore(new RedisSessionStore(redisClient)); // any runtime with TCP
+
+// Mounts POST /api/nen/{handshake,rotate,terminate,rekey} + GET /api/nen/status
+mountNenExpressRoutes(app);
+
+app.post(
+  "/api/orders",
+  nenExpress(async (req, body) => {
+    // body is the decrypted JSON; req is the underlying Fetch Request
+    return { ok: true, orderId: body.orderId };
+  })
+);
+
+app.listen(3000);
+```
+
+`mountNenExpressRoutes(app, basePath?)` defaults to `/api/nen` — pass a second
+argument for a custom base path. `nenExpress(handler, options?)` takes the same
+`(req, body)` signature and `{ strict }` option as `withNen` from
+`@withnen/server`.
+
+It's safe to mount these routes **before or after** body-parsing middleware
+like `express.json()` — if the body was already parsed, the adapter
+re-serializes it; if not, it reads the raw stream itself.
+
+## Fastify
+
+```ts
+import Fastify from "fastify";
+import { setSessionStore, RedisSessionStore } from "@withnen/server";
+import { registerNenFastifyRoutes, nenFastify } from "@withnen/adapters/fastify";
+
+const fastify = Fastify();
+setSessionStore(new RedisSessionStore(redisClient));
+
+registerNenFastifyRoutes(fastify); // same five routes, under /api/nen
+
+fastify.post(
+  "/api/orders",
+  nenFastify(async (req, body) => {
+    return { ok: true, orderId: body.orderId };
+  })
+);
+
+await fastify.listen({ port: 3000 });
+```
+
+Fastify owns response serialization by default, so every route registered
+through this adapter calls `reply.hijack()` internally and writes the
+encrypted response directly — you don't need to do anything differently.
+
+## Plain `node:http` (or another framework)
+
+The conversion primitive both adapters are built on is exported directly:
+
+```ts
+import { toNodeHandler } from "@withnen/adapters";
+import { withNen } from "@withnen/server";
+import { createServer } from "node:http";
+
+const handler = toNodeHandler(
+  withNen(async (req, body) => ({ ok: true }))
+);
+
+createServer(handler).listen(3000);
+```
+
+Anything whose request/response are Node's `IncomingMessage`/`ServerResponse`
+— or that exposes them, like Fastify's `request.raw`/`reply.raw` — can use
+`toNodeHandler` directly.
+
+## What you get is identical to the Next.js integration
+
+Same handshake, same `NEN-PROTOCOL-V3` wire format, same `ISO-xxxx` error
+codes, same `@withnen/client`/`NenClient` on the frontend — only the transport
+glue differs. See [Usage](/docs/usage) for the full protected-endpoint
+walkthrough and [API Reference](/docs/api) for every export.
