@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "withnen-seal"
+version = "0.1.0"
+description = "Session-less, post-quantum public-key envelope encryption for Nen. Seal a payload to an ML-KEM-768 recipient — interoperable with @withnen/seal (JavaScript/TypeScript)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Nen", email = "hello@withnen.com" }]
+keywords = [
+    "post-quantum",
+    "ml-kem",
+    "kyber",
+    "encryption",
+    "cryptography",
+    "envelope-encryption",
+    "fips203",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Security :: Cryptography",
+]
+dependencies = [
+    "cryptography>=42.0",
+    "pqcrypto>=0.4.0",
+]
+
+[project.urls]
+Homepage = "https://withnen.com"
+Documentation = "https://withnen.com/docs/seal"
+Repository = "https://github.com/navneet1395/nen"
+Issues = "https://github.com/navneet1395/nen/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
