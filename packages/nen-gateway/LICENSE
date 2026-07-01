@@ -1,0 +1,30 @@
+Nen Gateway — Commercial License
+Copyright (c) Nen. All rights reserved.
+
+@withnen/gateway is commercial software. Use in production requires a valid,
+paid license issued by Nen. The software verifies a signed license token at
+runtime; without an active license it operates in a fail-closed state and does
+not serve traffic.
+
+You MAY, without a paid license:
+  - install and evaluate the package,
+  - read the source, run the test suite, and integrate against it in
+    development and testing environments.
+
+You MAY NOT, without a paid license:
+  - serve production traffic through the Gateway,
+  - remove, bypass, disable, or tamper with the license verification or the
+    fail-closed enforcement,
+  - redistribute a modified build that defeats the licensing mechanism.
+
+The other Nen packages (@withnen/client, @withnen/server, @withnen/seal,
+@withnen/adapters, @withnen/core-crypto) are licensed separately under their
+own terms and are not covered by this license.
+
+To obtain a license, contact hello@withnen.com.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM THE USE OF THE SOFTWARE.

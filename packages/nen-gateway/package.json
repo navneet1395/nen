@@ -1,0 +1,55 @@
+{
+  "name": "@withnen/gateway",
+  "version": "0.1.0",
+  "description": "The Nen Gateway — a server-side confidentiality boundary for your API. One embeddable pipeline: post-quantum payload crypto termination, upstream proxying, observability (metrics/logs/traces), and tamper-evident compliance audit. License-gated.",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "NODE_OPTIONS=--localstorage-file=.jest-localstorage jest --passWithNoTests --runInBand",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@withnen/core-crypto": "^0.1.0",
+    "@withnen/server": "^0.4.1"
+  },
+  "devDependencies": {
+    "@withnen/client": "^0.4.1",
+    "@withnen/seal": "^0.1.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^20.0.0",
+    "jest": "^30.4.2",
+    "ts-jest": "^29.4.11",
+    "tsup": "^8.0.2",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Nen <hello@withnen.com>",
+  "homepage": "https://withnen.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/navneet1395/nen.git",
+    "directory": "packages/nen-gateway"
+  },
+  "bugs": {
+    "url": "https://github.com/navneet1395/nen/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
