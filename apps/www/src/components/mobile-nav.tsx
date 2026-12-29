@@ -52,7 +52,21 @@ export function MobileNav() {
 
       {isOpen && (
         <div className="absolute top-full left-0 right-0 z-50 bg-background/95 backdrop-blur-md border-b border-border shadow-lg">
-          <nav className="flex flex-col p-6 gap-6 text-base font-medium max-h-[calc(100vh-65px)] overflow-y-auto">
+          <nav className="flex flex-col p-6 gap-5 text-base font-medium max-h-[calc(100vh-65px)] overflow-y-auto">
+            <Link
+              href="/scan"
+              className="text-foreground/80 hover:text-primary transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              PQC Scan
+            </Link>
+            <Link
+              href="/pqc-migration"
+              className="text-foreground/80 hover:text-primary transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              PQC Migration
+            </Link>
             <Link
               href="/performance"
               className="text-foreground/80 hover:text-primary transition-colors"
@@ -75,6 +89,27 @@ export function MobileNav() {
               Secure AI
             </Link>
             <Link
+              href="/solutions/hipaa-healthtech"
+              className="text-foreground/80 hover:text-primary transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              HIPAA HealthTech
+            </Link>
+            <Link
+              href="/solutions/pci-fintech"
+              className="text-foreground/80 hover:text-primary transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              PCI FinTech
+            </Link>
+            <Link
+              href="/solutions/private-ai"
+              className="text-foreground/80 hover:text-primary transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              Private AI
+            </Link>
+            <Link
               href="/faq"
               className="text-foreground/80 hover:text-primary transition-colors"
               onClick={() => setIsOpen(false)}
@@ -94,6 +129,20 @@ export function MobileNav() {
               onClick={() => setIsOpen(false)}
             >
               Docs
+            </Link>
+            <Link
+              href="/docs/gateway"
+              className="text-foreground/80 hover:text-primary transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              Gateway Docs
+            </Link>
+            <Link
+              href="/docs/python"
+              className="text-foreground/80 hover:text-primary transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              Python SDK Docs
             </Link>
             <a
               href="https://github.com/navneet1395/nen"

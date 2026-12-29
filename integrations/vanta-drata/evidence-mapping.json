@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.0.0",
+  "product": "Nen",
+  "protocol": "NEN-PROTOCOL-V3",
+  "trustBoundary": "TLS + Nen: TLS protects the transport channel. Nen keeps request and response JSON bodies as ciphertext until the Nen endpoint or @withnen/gateway decrypts them inside your trust boundary.",
+  "sources": {
+    "gatewayAuditExport": {
+      "package": "@withnen/gateway",
+      "symbol": "AuditLog.export",
+      "gatewayProperty": "gateway.audit.export()",
+      "integrityAlgorithm": "SHA-256 hash chain over [seq, ts, event, sessionId, method, path, status, code, prevHash]"
+    },
+    "serverAttestation": {
+      "package": "@withnen/server",
+      "symbol": "issueAttestation",
+      "verifySymbol": "verifyAttestation",
+      "attestationVersion": "NEN-ATTESTATION-1",
+      "signatureAlgorithm": "ML-DSA-65"
+    }
+  },
+  "frameworks": {
+    "SOC2": [
+      {
+        "controlId": "CC6.1",
+        "title": "Logical Access and Encryption in Transit",
+        "auditEvents": ["handshake"],
+        "attestationRequired": true,
+        "attestationFields": ["v", "endpoint", "protocol", "suite", "securityMode", "issuedAt"],
+        "gatewayEvidenceMatch": "SOC2 / CC6.1",
+        "vantaArtifactType": "encryption_in_transit_attestation",
+        "drataControlCode": "DCF-17"
+      },
+      {
+        "controlId": "CC7.2",
+        "title": "Security Event Monitoring",
+        "auditEvents": ["auth.failed", "decrypt.failed", "request.rejected", "license.blocked"],
+        "attestationRequired": false,
+        "gatewayEvidenceMatch": "SOC2 / CC7.2",
+        "vantaArtifactType": "security_audit_log_export",
+        "drataControlCode": "DCF-74"
+      }
+    ],
+    "HIPAA": [
+      {
+        "controlId": "§164.312(e)(1)",
+        "title": "Transmission Security",
+        "auditEvents": ["handshake", "terminate"],
+        "attestationRequired": true,
+        "attestationFields": ["v", "endpoint", "protocol", "suite", "securityMode", "from", "to", "issuedAt"],
+        "gatewayEvidenceMatch": "HIPAA / §164.312(e)(1)",
+        "vantaArtifactType": "hipaa_transmission_security_evidence",
+        "drataControlCode": "HIPAA-164.312-E-1"
+      }
+    ],
+    "PCI-DSS": [
+      {
+        "controlId": "Req 3.6",
+        "title": "Cryptographic Key Management",
+        "auditEvents": ["handshake", "rotate", "rekey"],
+        "attestationRequired": true,
+        "attestationFields": ["v", "protocol", "suite", "securityMode", "issuedAt"],
+        "gatewayEvidenceMatch": "PCI-DSS / Req 3.6",
+        "vantaArtifactType": "key_rotation_ratchet_log",
+        "drataControlCode": "PCI-3.6"
+      },
+      {
+        "controlId": "Req 10",
+        "title": "Track and Monitor Access",
+        "auditEvents": ["auth.failed", "decrypt.failed", "request.rejected"],
+        "attestationRequired": false,
+        "gatewayEvidenceMatch": "PCI-DSS / Req 10",
+        "vantaArtifactType": "tamper_evident_audit_chain",
+        "drataControlCode": "PCI-10"
+      }
+    ]
+  }
+}

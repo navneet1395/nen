@@ -1,0 +1,147 @@
+export const metadata = {
+  title: "Python SDK (withnen-seal) | Nen Docs",
+  description:
+    "Install withnen-seal for post-quantum ML-KEM-768 envelope encryption in Python with seal, seal_json, seal_framed, seal_fields, seal_webhook, and seal_signed.",
+};
+
+# Python SDK — `withnen-seal`
+
+`withnen-seal` brings `ML-KEM-768` (FIPS 203) envelope encryption to Python 3.9 and newer.
+Envelopes from `seal`, `seal_string`, `seal_json`, `seal_framed`, and `seal_fields` interoperate byte-for-byte with `@withnen/seal` in JavaScript and TypeScript.
+
+## Trust boundary (`TLS + Nen`)
+
+`withnen-seal` runs alongside TLS and does not replace TLS.
+Data stays ciphertext between the sender and the recipient that holds `secret_key`.
+Both endpoints hold plaintext by design.
+See the [Threat Model](/docs/threat-model) for full boundary details.
+
+## Install
+
+```bash
+pip install withnen-seal
+```
+
+`withnen-seal` depends on `cryptography` and `pqcrypto`.
+
+## Quick start
+
+```python
+from withnen_seal import (
+    generate_seal_keypair,
+    seal,
+    open_envelope,
+    seal_json,
+    open_json,
+)
+
+public_key, secret_key = generate_seal_keypair()
+
+envelope = seal(public_key, b"sensitive payload", context=b"record:v1")
+plaintext = open_envelope(secret_key, envelope)
+
+json_env = seal_json(public_key, {"patient_id": "p_42", "risk": "low"})
+record = open_json(secret_key, json_env)
+```
+
+## Core envelope API
+
+Every envelope returns a JSON-serializable `dict` with base64 strings (`v`, `kem`, `n`, `ct`, and optional `ctx`).
+
+| Function | Signature | Notes |
+| :--- | :--- | :--- |
+| `generate_seal_keypair` | `generate_seal_keypair() -> tuple[bytes, bytes]` | Returns `(public_key, secret_key)` in raw FIPS 203 bytes. |
+| `seal` | `seal(public_key, plaintext, context=None) -> dict` | Seals raw `bytes` under `public_key` with optional `context` bytes. |
+| `open_envelope` | `open_envelope(secret_key, envelope) -> bytes` | Decapsulates and decrypts `envelope`, raising `NenCryptoError` on failure. |
+| `seal_string` | `seal_string(public_key, text, context=None) -> dict` | Encodes UTF-8 `text` and seals it with `seal`. |
+| `open_string` | `open_string(secret_key, envelope) -> str` | Opens `envelope` and decodes UTF-8 text. |
+| `seal_json` | `seal_json(public_key, obj, context=None) -> dict` | Serializes compact JSON and seals it with `seal`. |
+| `open_json` | `open_json(secret_key, envelope) -> Any` | Opens `envelope` and parses the JSON value. |
+
+## Framed payloads
+
+Use `seal_framed` and `open_framed` to split large payloads into independent `ChaCha20-Poly1305` frames under one `ML-KEM-768` encapsulation.
+Each frame uses a per-frame `HKDF-SHA256` key (`nen/seal v1 frame:<i>`).
+
+```python
+from withnen_seal import seal_framed, open_framed
+
+framed = seal_framed(public_key, large_bytes, context=b"upload:99", frame_size=65536)
+restored = open_framed(secret_key, framed)
+```
+
+Exact signatures:
+
+- `seal_framed(public_key, plaintext, context=None, frame_size=65536) -> dict`
+- `open_framed(secret_key, envelope) -> bytes`
+
+## Field-level encryption
+
+Use `seal_fields` to encrypt selected dot-paths inside a `dict` while keeping queryable metadata plain.
+`seal_fields` adds `"$nenSealed": True` and binds each field to `b"field:<dotpath>"`.
+
+```python
+from withnen_seal import seal_fields, open_fields, has_sealed_fields
+
+user = {"id": "u_1", "profile": {"ssn": "123-45-6789"}}
+sealed = seal_fields(public_key, user, ["profile.ssn"])
+assert has_sealed_fields(sealed) is True
+
+opened = open_fields(secret_key, sealed, ["profile.ssn"])
+```
+
+Exact signatures:
+
+- `seal_fields(public_key, obj, fields) -> dict`
+- `open_fields(secret_key, obj, fields) -> dict`
+- `has_sealed_fields(obj) -> bool`
+
+## Signed envelopes and webhooks
+
+`withnen-seal` supports `ML-DSA-65` signed envelopes and webhooks with `x-nen-event` context binding (`b"webhook:<eventType>"`).
+
+```python
+from withnen_seal import (
+    generate_signing_keypair,
+    seal_webhook,
+    open_webhook,
+    seal_signed,
+    open_signed,
+)
+
+sign_pk, sign_sk = generate_signing_keypair()
+
+envelope, headers = seal_webhook(
+    recipient_public_key,
+    sign_sk,
+    "invoice.paid",
+    {"amount": 4200},
+)
+payload = open_webhook(recipient_secret_key, sign_pk, envelope, headers)
+
+signed_env = seal_signed(recipient_public_key, sign_sk, b"audit event", context=b"log:1")
+verified_bytes = open_signed(recipient_secret_key, sign_pk, signed_env)
+```
+
+Exact signatures:
+
+- `generate_signing_keypair() -> tuple[bytes, bytes]` — Returns `(public_key, secret_key)`.
+- `seal_webhook(recipient_public_key, signing_secret_key, event_type, payload) -> tuple[dict, dict[str, str]]`
+- `open_webhook(secret_key, signing_public_key, envelope, headers) -> Any`
+- `seal_signed(public_key, signing_secret_key, plaintext, context=None) -> dict`
+- `open_signed(secret_key, signing_public_key, envelope) -> bytes`
+
+## Cross-language `ML-DSA-65` encoding boundary
+
+`ML-KEM-768`, `ChaCha20-Poly1305`, and `HKDF-SHA256` match Rust `core-crypto` and `@withnen/seal` byte-for-byte.
+Therefore, `seal`/`open_envelope`, `seal_string`/`open_string`, `seal_json`/`open_json`, `seal_framed`/`open_framed`, and `seal_fields`/`open_fields` interoperate across Python and JavaScript.
+
+`ML-DSA-65` signing keys do not interoperate across Python and JavaScript yet.
+`withnen-seal` uses `pqcrypto.sign.ml_dsa_65` with raw PQClean keys, while Rust and `@withnen/seal` serialize `ML-DSA-65` keys as PKCS#8 and SPKI DER.
+Run `seal_signed`/`open_signed` and `seal_webhook`/`open_webhook` inside Python-to-Python flows only.
+
+## Where to go next
+
+- [Envelope Encryption (`@withnen/seal`)](/docs/seal) — Review the JavaScript and TypeScript sibling package.
+- [Nen Gateway](/docs/gateway) — Terminate `NEN-PROTOCOL-V3` sessions in front of Python services.
+- [Threat Model](/docs/threat-model) — Read the endpoint plaintext boundary.

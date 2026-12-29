@@ -1,0 +1,55 @@
+name: "WithNen PQC & Exposure Scan"
+description: "Check TLS hybrid post-quantum support and plaintext exposure in OpenAPI specs or logs."
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  url:
+    description: "Target HTTPS API URL to probe for TLS 1.3 and X25519MLKEM768 support."
+    required: false
+    default: ""
+  spec-file:
+    description: "Path to an OpenAPI JSON or YAML file to scan for plaintext exposure."
+    required: false
+    default: ""
+  log-file:
+    description: "Path to a log file to scan for exposed sensitive fields."
+    required: false
+    default: ""
+  cbom-output:
+    description: "File path to write the CycloneDX 1.5 CBOM JSON output."
+    required: false
+    default: "withnen-cbom.json"
+  fail-below-score:
+    description: "Exit with code 1 if readinessScore is below this threshold (0 to 100)."
+    required: false
+    default: "0"
+
+outputs:
+  readiness-score:
+    description: "Calculated PQC readiness score from 0 to 100."
+    value: ${{ steps.run-scan.outputs.readiness-score }}
+  hybrid-pq-supported:
+    description: "True if the TLS edge negotiated X25519MLKEM768 or X25519Kyber768Draft00."
+    value: ${{ steps.run-scan.outputs.hybrid-pq-supported }}
+  cbom-file:
+    description: "Path to the generated CycloneDX 1.5 CBOM JSON file."
+    value: ${{ steps.run-scan.outputs.cbom-file }}
+  report-json:
+    description: "Compact JSON summary of the scan result."
+    value: ${{ steps.run-scan.outputs.report-json }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run withnen-scan
+      id: run-scan
+      shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_SPEC_FILE: ${{ inputs.spec-file }}
+        INPUT_LOG_FILE: ${{ inputs.log-file }}
+        INPUT_CBOM_OUTPUT: ${{ inputs.cbom-output }}
+        INPUT_FAIL_BELOW_SCORE: ${{ inputs.fail-below-score }}
+      run: node "${{ github.action_path }}/scan.mjs"

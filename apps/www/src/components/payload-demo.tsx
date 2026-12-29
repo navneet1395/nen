@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Eye, EyeOff, ShieldCheck, AlertTriangle } from "lucide-react";
+import { trackMetaEvent } from "@/lib/meta-events";
 
 /**
  * The hero gut-punch: the SAME request, before and after Nen.
@@ -49,6 +50,17 @@ function chunk(s: string, n: number): string {
 export function PayloadDemo() {
   const [secure, setSecure] = useState(false);
   const [body, setBody] = useState(DEFAULT_BODY);
+  const hasTrackedEdit = useRef(false);
+
+  const selectMode = (nextSecure: boolean) => {
+    setSecure(nextSecure);
+    void trackMetaEvent("DemoInteracted", {
+      customData: {
+        demo: "payload",
+        mode: nextSecure ? "nen" : "standard",
+      },
+    });
+  };
 
   const ciphertext = useMemo(() => toCiphertext(body), [body]);
   const nonce = useMemo(() => deriveNonce(body), [body]);
@@ -60,10 +72,10 @@ export function PayloadDemo() {
       <div className="flex items-center gap-1 p-1.5 bg-muted/30 border-b border-border relative">
         <button
           type="button"
-          onClick={() => setSecure(false)}
+          onClick={() => selectMode(false)}
           onTouchEnd={(e) => {
             e.preventDefault();
-            setSecure(false);
+            selectMode(false);
           }}
           className={`cursor-pointer flex-1 relative z-10 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
             !secure
@@ -82,10 +94,10 @@ export function PayloadDemo() {
         </button>
         <button
           type="button"
-          onClick={() => setSecure(true)}
+          onClick={() => selectMode(true)}
           onTouchEnd={(e) => {
             e.preventDefault();
-            setSecure(true);
+            selectMode(true);
           }}
           className={`cursor-pointer flex-1 relative z-10 flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
             secure
@@ -133,7 +145,18 @@ export function PayloadDemo() {
           <div className="relative group">
             <textarea
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value);
+                if (!hasTrackedEdit.current) {
+                  hasTrackedEdit.current = true;
+                  void trackMetaEvent("DemoInteracted", {
+                    customData: {
+                      demo: "payload",
+                      action: "edit",
+                    },
+                  });
+                }
+              }}
               spellCheck={false}
               rows={6}
               className="cursor-text w-full bg-[var(--code-bg)] border border-border rounded-lg px-3 py-2.5 text-[11px] font-mono text-emerald-600 dark:text-emerald-400/80 focus:outline-none focus:ring-1 focus:ring-primary/30 shadow-inner resize-none leading-relaxed transition-all group-hover:border-primary/20"

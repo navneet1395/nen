@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { Sparkles } from "lucide-react";
 
 export const ANALOGIES = [
@@ -18,12 +18,14 @@ const SLOTS = [
   { id: 3, position: "bottom-[0%] left-[5%] md:left-[10%]", delay: 4000 },
 ];
 
-export function HeroAnalogies() {
-  const [mounted, setMounted] = useState(false);
+const emptySubscribe = () => () => {};
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+export function HeroAnalogies() {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   if (!mounted) return null;
 
@@ -114,7 +116,7 @@ export function MobileAnalogiesTicker() {
             <span className="gradient-text-hero glow-text">moment TLS ends</span>
           </>
         ) : (
-          <span className="text-foreground/70 italic">"{ANALOGIES[index]}"</span>
+          <span className="text-foreground/70 italic">&quot;{ANALOGIES[index]}&quot;</span>
         )}
       </span>
     </h1>

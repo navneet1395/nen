@@ -2,7 +2,6 @@ import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { BenchmarksDashboard } from "@/components/benchmarks-dashboard";
 import { buttonVariants } from "@/components/ui/button";
 import {
-  Activity,
   ArrowRight,
   FlaskConical,
   GitBranch,

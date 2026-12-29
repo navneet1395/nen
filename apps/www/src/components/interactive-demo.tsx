@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { WebNenGuardian } from "./ui/web-nen-guardian";
+import { trackMetaEvent } from "@/lib/meta-events";
 import {
   Card,
   CardContent,
@@ -83,6 +84,13 @@ export function InteractiveDemo() {
   const runHandshake = async () => {
     if (isPlaying) return;
     setIsPlaying(true);
+    void trackMetaEvent("DemoInteracted", {
+      customData: {
+        demo: "interactive",
+        action: "start",
+        kemLevel,
+      },
+    });
 
     // Step 0 -> 1: Initialization
     setStep(1);
@@ -191,7 +199,17 @@ export function InteractiveDemo() {
           <select
             value={kemLevel}
             disabled={isPlaying}
-            onChange={(e) => setKemLevel(e.target.value)}
+            onChange={(e) => {
+              const nextLevel = e.target.value;
+              setKemLevel(nextLevel);
+              void trackMetaEvent("DemoInteracted", {
+                customData: {
+                  demo: "interactive",
+                  action: "kem_change",
+                  kemLevel: nextLevel,
+                },
+              });
+            }}
             className="w-full bg-muted/30 border border-border rounded-lg px-3 py-1.5 text-xs text-foreground/70 focus:outline-none focus:ring-1 focus:ring-primary/30"
           >
             <option value="512">ML-KEM-512 (Fast)</option>

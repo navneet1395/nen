@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Lock, Unlock, ImageIcon, Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
 // Dogfooding: these come from @withnen/seal, re-exported by @withnen/client.
 import { generateSealKeypair, sealBlob, openObjectURL, type SealedMedia } from "@withnen/client";
+import { trackMetaEvent } from "@/lib/meta-events";
 
 /**
  * A real, in-browser round-trip of Nen's sealed-upload flow:
@@ -27,6 +28,7 @@ export function SealDemo() {
   useEffect(() => {
     try {
       keys.current = generateSealKeypair();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setReady(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -38,10 +40,16 @@ export function SealDemo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function run(blob: Blob) {
+  async function run(blob: Blob, source: "upload" | "sample") {
     if (!keys.current) return;
     setBusy(true);
     setError(null);
+    void trackMetaEvent("DemoInteracted", {
+      customData: {
+        demo: "seal",
+        action: source,
+      },
+    });
     if (origUrl) URL.revokeObjectURL(origUrl);
     if (decUrl) URL.revokeObjectURL(decUrl);
     setDecUrl(null);
@@ -61,12 +69,12 @@ export function SealDemo() {
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) await run(file);
+    if (file) await run(file, "upload");
   }
 
   async function useSample() {
     const res = await fetch("/icon.png");
-    await run(await res.blob());
+    await run(await res.blob(), "sample");
   }
 
   const ctPreview = sealed

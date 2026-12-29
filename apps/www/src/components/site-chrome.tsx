@@ -30,12 +30,13 @@ export function SiteHeader() {
 
           <nav className="flex items-center gap-1 sm:gap-2 text-sm font-medium">
             {[
-              { href: "/performance", label: "Performance", hidden: "hidden md:inline" },
-              { href: "/why-not-cloudflare", label: "Why not Cloudflare?", hidden: "hidden lg:inline" },
+              { href: "/scan", label: "PQC Scan", hidden: "hidden sm:inline" },
+              { href: "/pqc-migration", label: "Migration", hidden: "hidden lg:inline" },
+              { href: "/performance", label: "Performance", hidden: "hidden xl:inline" },
+              { href: "/why-not-cloudflare", label: "Why not Cloudflare?", hidden: "hidden xl:inline" },
               { href: "/ai", label: "Secure AI", hidden: "hidden md:inline" },
-              { href: "/faq", label: "FAQ", hidden: "hidden md:inline" },
+              { href: "/faq", label: "FAQ", hidden: "hidden xl:inline" },
               { href: "/blog", label: "Blog", hidden: "hidden xl:inline" },
-              { href: "/roadmap", label: "Roadmap", hidden: "hidden xl:inline" },
               { href: "/pricing", label: "Pricing", hidden: "hidden sm:inline" },
               { href: "/docs", label: "Docs", hidden: "hidden sm:inline" },
             ].map((item) => (
@@ -98,8 +99,8 @@ export function SiteFooter() {
               </span>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground/80">
-              End-to-end encrypted APIs for modern web apps. Powered by
-              post-quantum cryptography.
+              End-to-end encrypted APIs for modern web apps. Uses post-quantum
+              cryptography.
             </p>
             <FeedbackMetrics />
           </div>
@@ -109,6 +110,8 @@ export function SiteFooter() {
               Product
             </span>
             {[
+              { href: "/scan", label: "PQC Scan" },
+              { href: "/pqc-migration", label: "PQC Migration" },
               { href: "/performance", label: "Performance" },
               { href: "/why-not-cloudflare", label: "Why not Cloudflare?" },
               { href: "/ai", label: "Secure AI" },
@@ -133,6 +136,8 @@ export function SiteFooter() {
             {[
               { href: "/docs", label: "Documentation" },
               { href: "/docs/quickstart", label: "Quickstart" },
+              { href: "/docs/gateway", label: "Gateway" },
+              { href: "/docs/python", label: "Python SDK" },
               { href: "/docs/changelog", label: "Changelog" },
               { href: "/docs/error-codes", label: "Error codes" },
               { href: "/blog", label: "Blog" },
@@ -174,6 +179,9 @@ export function SiteFooter() {
               Security &amp; Compliance
             </span>
             {[
+              { href: "/solutions/hipaa-healthtech", label: "HIPAA HealthTech" },
+              { href: "/solutions/pci-fintech", label: "PCI FinTech" },
+              { href: "/solutions/private-ai", label: "Private AI" },
               { href: "/docs/protocol", label: "Protocol spec" },
               { href: "/docs/threat-model", label: "Threat model" },
               { href: "/docs/audit-readiness", label: "Audit readiness" },

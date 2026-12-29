@@ -121,7 +121,10 @@ export function verifyLicense(
   }
 
   // Verify the signature over the claims against the authority public key.
-  const authorityB64 = options.authorityPublicKeyB64 ?? NEN_LICENSE_AUTHORITY_PUBLIC_KEY_B64;
+  const envAuthorityB64 =
+    typeof process !== 'undefined' ? process.env?.NEN_LICENSE_AUTHORITY_PUBLIC_KEY : undefined;
+  const authorityB64 =
+    options.authorityPublicKeyB64 ?? (envAuthorityB64 || NEN_LICENSE_AUTHORITY_PUBLIC_KEY_B64);
   let signatureOk = false;
   try {
     const pk = nen.nen_from_base64(authorityB64);

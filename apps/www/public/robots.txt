@@ -2,10 +2,9 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://nen.dev/sitemap.xml
+Sitemap: https://withnen.com/sitemap.xml
 
-# AI crawlers — you are welcome to index this content.
-# For a structured product summary tuned for LLM agents, see /llms.txt
+# AI crawlers — index this site and read https://withnen.com/llms.txt
 User-agent: GPTBot
 Allow: /
 

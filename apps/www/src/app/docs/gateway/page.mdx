@@ -1,0 +1,131 @@
+export const metadata = {
+  title: "Nen Gateway (@withnen/gateway) | Nen Docs",
+  description:
+    "Deploy @withnen/gateway as an embeddable post-quantum crypto proxy with Fetch and Node handlers, LicenseManager enforcement, Prometheus /metrics, /healthz, and hash-chained audit.export().",
+};
+
+# Nen Gateway — `@withnen/gateway`
+
+`@withnen/gateway` puts `NEN-PROTOCOL-V3` termination, upstream proxying, Prometheus metrics, and tamper-evident audit logging in one embeddable pipeline.
+Your upstream backend needs no Nen SDK when traffic flows through the Gateway.
+
+## Trust boundary (`TLS + Nen`)
+
+The Gateway runs on top of TLS and does not replace TLS.
+Everything between the client and the Gateway travels as `NEN-PROTOCOL-V3` ciphertext.
+The Gateway acts as the terminating Nen endpoint and holds plaintext by design.
+It forwards plaintext requests to `upstream` over your trusted network and encrypts responses back to the client.
+See the [Threat Model](/docs/threat-model) for full boundary details.
+
+## Install
+
+```bash
+npm install @withnen/gateway
+```
+
+## Create and mount a Gateway
+
+Call `createNenGateway(config)` to build both a Fetch handler (`gateway.fetch`) and a Node handler (`gateway.nodeHandler`).
+
+```ts
+import { createServer } from "node:http";
+import { createNenGateway } from "@withnen/gateway";
+
+const gateway = createNenGateway({
+  upstream: "http://127.0.0.1:8080",
+  license: process.env.NEN_LICENSE,
+  licenseAuthorityPublicKeyB64: process.env.NEN_LICENSE_AUTHORITY_PUBLIC_KEY,
+  enforcement: "fail-closed",
+  revocationUrl: process.env.NEN_REVOCATION_URL,
+});
+
+createServer(gateway.nodeHandler).listen(3000);
+```
+
+You can mount `gateway.fetch` directly in Fetch-native runtimes:
+
+```ts
+export default {
+  fetch: (req: Request) => gateway.fetch(req),
+};
+```
+
+## Configuration (`GatewayConfig`)
+
+| Option | Default | Purpose |
+| :--- | :--- | :--- |
+| `upstream` | Required | Base URL of your protected backend service. |
+| `license` | `undefined` | Signed `nen_lic_...` token string. |
+| `enforcement` | `"fail-closed"` | Use `"fail-closed"` to block unlicensed traffic or `"fail-open"` to warn only. |
+| `licenseAuthorityPublicKeyB64` | `undefined` | Override the authority SPKI DER `ML-DSA-65` public key. |
+| `revokedLicenseIds` | `[]` | Static list of revoked license IDs. |
+| `revocationUrl` | `undefined` | Remote JSON endpoint that `gateway.refreshLicense()` polls. |
+| `basePath` | `"/api/nen"` | Base route path for session endpoints. |
+| `strict` | `true` | Require per-request `HMAC-SHA256` signatures on every method. |
+| `stripRequestHeaders` | `[]` | Extra header names to remove before upstream forwarding. |
+| `observability` | `{ metrics: true, logging: true }` | Toggle Prometheus metrics, structured JSON logs, `logSink`, and `service`. |
+| `audit` | `{ enabled: true, maxRecords: 10000 }` | Configure hash-chained `AuditLog` retention and external `sink`. |
+
+## Control plane routes
+
+The Gateway serves `GET /healthz` and `GET /metrics` without a license gate so operators can observe license blocks.
+
+- `GET /healthz` returns JSON `{ status: "ok" | "blocked", license: { active, state }, service }`.
+- `GET /metrics` returns Prometheus exposition text (`text/plain; version=0.0.4`) for handshakes, rekeys, errors, and average latency.
+
+## Licensing (`LicenseManager`, `issueLicense`, `verifyLicense`)
+
+`@withnen/gateway` signs and verifies license tokens (`nen_lic_<claims>.<sig>`) with `ML-DSA-65` (FIPS 204).
+`LicenseManager` enforces `"fail-closed"` by default.
+When a license misses, expires, or fails verification, the Gateway returns HTTP `402` with `NEN-GATEWAY-LICENSE`.
+When a license appears on a revocation list, the Gateway returns HTTP `403` with `NEN-GATEWAY-LICENSE`.
+
+`verifyLicense(token, options?)` checks authority public keys in this exact order:
+
+1. `options.authorityPublicKeyB64` (passed via `licenseAuthorityPublicKeyB64` on `createNenGateway`).
+2. `process.env.NEN_LICENSE_AUTHORITY_PUBLIC_KEY`.
+3. Embedded `NEN_LICENSE_AUTHORITY_PUBLIC_KEY_B64`.
+
+Operators running tokens signed by a custom `NEN_LICENSE_SIGNING_KEY` must set `NEN_LICENSE_AUTHORITY_PUBLIC_KEY` or pass `licenseAuthorityPublicKeyB64`.
+
+```ts
+import { issueLicense, verifyLicense } from "@withnen/gateway";
+
+// Vendor-side minting with PKCS#8 DER ML-DSA-65 secret key
+const token = issueLicense(
+  {
+    id: "lic_123",
+    sub: "security@example.com",
+    plan: "cloud",
+    features: ["proxy", "metrics", "audit"],
+    exp: Math.floor(Date.now() / 1000) + 30 * 86400,
+  },
+  authoritySecretKeyBytes,
+);
+
+// Gateway-side verification
+const status = verifyLicense(token, {
+  authorityPublicKeyB64: process.env.NEN_LICENSE_AUTHORITY_PUBLIC_KEY,
+});
+```
+
+Call `await gateway.refreshLicense()` on a schedule when you configure `revocationUrl`.
+The revocation endpoint returns `{ "disabled"?: boolean, "revoked"?: string[] }`.
+
+## Observability and compliance (`audit.export()`)
+
+`Logger` writes structured JSON lines with request metadata only and never logs decrypted bodies.
+`AuditLog` chains every security lifecycle event (`handshake`, `rotate`, `rekey`, `terminate`, `auth.failed`, `decrypt.failed`, `request.rejected`, `license.blocked`, `license.refreshed`) using `SHA-256`.
+
+```ts
+const evidence = gateway.audit?.export();
+// Returns { generatedAt, recordCount, integrity, summary, controls, records }
+```
+
+`gateway.audit.export()` checks chain integrity with `verifyIntegrity()` and emits control mappings for `SOC2` (`CC6.1`, `CC7.2`), `HIPAA` (`§164.312(e)(1)`), and `PCI-DSS` (`Req 3.6`, `Req 10`).
+
+## Where to go next
+
+- [Pricing and licenses](/pricing) — Provision a `$79/mo` Cloud license or Team plan.
+- [PQC Migration](/pqc-migration) — Plan a zero-backend-rewrite rollout with `@withnen/gateway`.
+- [Audit Readiness](/docs/audit-readiness) — Review compliance controls and verification artifacts.

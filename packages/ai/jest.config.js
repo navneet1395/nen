@@ -8,7 +8,7 @@ module.exports = {
   transform: {
     ...tsJestTransformCfg,
   },
-  // @isogeny/client (pulled in transitively) imports the `core-crypto` wasm
+  // @withnen/client (pulled in transitively) imports the `core-crypto` wasm
   // package, whose published `bundler` build is ESM and cannot load in jest.
   // Map it to the equivalent Node/CommonJS wasm build for tests only.
   moduleNameMapper: {

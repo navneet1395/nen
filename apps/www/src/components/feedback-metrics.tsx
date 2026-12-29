@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, TooltipProps } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { QUESTIONS } from "./nen-feedback-widget";
 
 interface DataPoint {
@@ -11,10 +11,22 @@ interface DataPoint {
   option_1?: number;
   option_2?: number;
   option_3?: number;
-  [key: string]: any;
+  [key: string]: string | number | undefined;
 }
 
-const CustomTooltip = ({ active, payload }: any) => {
+interface TooltipEntry {
+  payload: DataPoint;
+  dataKey?: string | number;
+  color?: string;
+  value?: number | string;
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: TooltipEntry[];
+}
+
+const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload as DataPoint;
     const questionObj = QUESTIONS.find((q) => q.id === data.question_id);
@@ -28,7 +40,7 @@ const CustomTooltip = ({ active, payload }: any) => {
         <p className="text-[11px] font-semibold text-foreground leading-tight mb-2">{questionText}</p>
         <div className="flex flex-col gap-1 mb-2">
           {sortedPayload.map((entry, index) => {
-            const optionIndexStr = entry.dataKey as string;
+            const optionIndexStr = String(entry.dataKey ?? "");
             const optIdx = parseInt(optionIndexStr.split('_')[1]);
             const optionText = questionObj?.options[optIdx] || `Option ${optIdx + 1}`;
             

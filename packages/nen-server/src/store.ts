@@ -31,14 +31,14 @@ interface SessionEntry {
 }
 
 const globalStore = globalThis as unknown as {
-  __ISOGENY_SESSIONS: Map<string, SessionEntry>;
+  __NEN_SESSIONS: Map<string, SessionEntry>;
 };
 
-if (!globalStore.__ISOGENY_SESSIONS) {
-  globalStore.__ISOGENY_SESSIONS = new Map();
+if (!globalStore.__NEN_SESSIONS) {
+  globalStore.__NEN_SESSIONS = new Map();
 }
 
-const sessionStore = globalStore.__ISOGENY_SESSIONS;
+const sessionStore = globalStore.__NEN_SESSIONS;
 
 const DEFAULT_EXPIRY_MS = 1000 * 60 * 60; // 1 hour
 

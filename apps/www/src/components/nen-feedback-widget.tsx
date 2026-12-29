@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { createNenFetch } from "@withnen/client";
@@ -135,28 +135,66 @@ const getNextQuestionId = (currentPath: string, answered: string[]): string | nu
   return null;
 };
 
+const FEEDBACK_STORAGE_KEY = "nen_feedback_answered_v3";
+const feedbackListeners = new Set<() => void>();
+
+function subscribeFeedbackStorage(callback: () => void) {
+  feedbackListeners.add(callback);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === FEEDBACK_STORAGE_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    feedbackListeners.delete(callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getFeedbackSnapshot(): string {
+  try {
+    return localStorage.getItem(FEEDBACK_STORAGE_KEY) || "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+function getFeedbackServerSnapshot(): string {
+  return "[]";
+}
+
+function notifyFeedbackListeners() {
+  feedbackListeners.forEach((listener) => listener());
+}
+
 export function NenFeedbackWidget() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [answeredIds, setAnsweredIds] = useState<string[]>([]);
-  const [currentQuestionId, setCurrentQuestionId] = useState<string | null>(null);
-  const [showMenuOverride, setShowMenuOverride] = useState(false);
+  const [menuOverridePath, setMenuOverridePath] = useState<string | null>(null);
   const [showGreeting, setShowGreeting] = useState(false);
 
-  // Load answered state when route changes
-  useEffect(() => {
+  const answeredRaw = useSyncExternalStore(
+    subscribeFeedbackStorage,
+    getFeedbackSnapshot,
+    getFeedbackServerSnapshot,
+  );
+
+  const answeredIds = useMemo<string[]>(() => {
     try {
-      const answered = JSON.parse(
-        localStorage.getItem("nen_feedback_answered_v3") || "[]",
-      );
-      setAnsweredIds(answered);
-      const nextQId = getNextQuestionId(pathname, answered);
-      setCurrentQuestionId(nextQId);
-      setShowMenuOverride(false);
+      const parsed = JSON.parse(answeredRaw);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
-      // ignore
+      return [];
     }
-  }, [pathname]);
+  }, [answeredRaw]);
+
+  const currentQuestionId = useMemo(
+    () => getNextQuestionId(pathname, answeredIds),
+    [pathname, answeredIds],
+  );
+
+  const showMenuOverride = menuOverridePath === pathname;
 
   const handleAnswer = (questionId: string, optionIndex: number) => {
     // Fire-and-forget encrypted telemetry — never blocks the UI.
@@ -167,18 +205,17 @@ export function NenFeedbackWidget() {
     }).catch(() => {});
 
     try {
-      const answered = JSON.parse(
-        localStorage.getItem("nen_feedback_answered_v3") || "[]",
+      const parsed = JSON.parse(
+        localStorage.getItem(FEEDBACK_STORAGE_KEY) || "[]",
       );
+      const answered: string[] = Array.isArray(parsed) ? parsed : [];
       if (!answered.includes(questionId)) {
         const updated = [...answered, questionId];
         localStorage.setItem(
-          "nen_feedback_answered_v3",
+          FEEDBACK_STORAGE_KEY,
           JSON.stringify(updated),
         );
-        setAnsweredIds(updated);
-        const nextQId = getNextQuestionId(pathname, updated);
-        setCurrentQuestionId(nextQId);
+        notifyFeedbackListeners();
       }
     } catch {
       // ignore
@@ -187,11 +224,9 @@ export function NenFeedbackWidget() {
 
   const handleResetFeedback = () => {
     try {
-      localStorage.removeItem("nen_feedback_answered_v3");
-      setAnsweredIds([]);
-      const nextQId = getNextQuestionId(pathname, []);
-      setCurrentQuestionId(nextQId);
-      setShowMenuOverride(false);
+      localStorage.removeItem(FEEDBACK_STORAGE_KEY);
+      notifyFeedbackListeners();
+      setMenuOverridePath(null);
     } catch {
       // ignore
     }
@@ -215,7 +250,7 @@ export function NenFeedbackWidget() {
   const handleClose = () => {
     setIsOpen(false);
     setShowGreeting(false);
-    setShowMenuOverride(false);
+    setMenuOverridePath(null);
   };
 
   const renderContent = () => {
@@ -308,7 +343,7 @@ export function NenFeedbackWidget() {
         <div className="mt-3 pt-2 border-t border-border/40 flex justify-between items-center text-[10px] text-muted-foreground">
           <span>{answeredIds.length + 1} of {QUESTIONS.length}</span>
           <button
-            onClick={() => setShowMenuOverride(true)}
+            onClick={() => setMenuOverridePath(pathname)}
             className="hover:text-primary transition-colors font-medium"
           >
             Skip to menu

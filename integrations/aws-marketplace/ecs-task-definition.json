@@ -1,0 +1,63 @@
+{
+  "family": "withnen-gateway",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/withnenGatewayTaskRole",
+  "containerDefinitions": [
+    {
+      "name": "nen-gateway",
+      "image": "node:22-alpine",
+      "essential": true,
+      "workingDirectory": "/app",
+      "command": [
+        "node",
+        "--input-type=module",
+        "-e",
+        "import { createServer } from 'node:http'; import { createNenGateway } from '@withnen/gateway'; const gateway = createNenGateway({ upstream: process.env.NEN_UPSTREAM_URL, license: process.env.NEN_LICENSE, licenseAuthorityPublicKeyB64: process.env.NEN_LICENSE_AUTHORITY_PUBLIC_KEY, enforcement: 'fail-closed' }); createServer(gateway.nodeHandler).listen(Number(process.env.PORT || 8080), '0.0.0.0');"
+      ],
+      "portMappings": [
+        {
+          "name": "http",
+          "containerPort": 8080,
+          "hostPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "PORT", "value": "8080" },
+        { "name": "NEN_UPSTREAM_URL", "value": "http://127.0.0.1:3000" }
+      ],
+      "secrets": [
+        {
+          "name": "NEN_LICENSE",
+          "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:withnen/license"
+        },
+        {
+          "name": "NEN_LICENSE_AUTHORITY_PUBLIC_KEY",
+          "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:withnen/authority-public-key"
+        }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:8080/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 15
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/withnen-gateway",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

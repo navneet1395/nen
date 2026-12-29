@@ -1,151 +1,116 @@
 # Nen
 
-> End-to-end encrypted API payloads powered by post-quantum cryptography (ML-KEM-768, FIPS 203).
+> Nen provides application-layer payload encryption for APIs using post-quantum cryptography (`NEN-PROTOCOL-V3`, hybrid `X25519` + `ML-KEM-768`).
 
-Nen is an application-layer payload-encryption SDK for Next.js and Node.js. It runs **on top of TLS** — not instead of it. TLS encrypts the channel between two network hops; Nen encrypts the JSON payload end-to-end so that every hop in between (CDN edge nodes, load balancers, log pipelines, databases, third-party APIs) sees only ciphertext.
+Nen runs on top of TLS (`TLS + Nen`).
+TLS protects the network channel between two hops.
+Nen keeps JSON payloads as ciphertext after TLS termination across CDN nodes, load balancers, log pipelines, databases, and proxies.
 
-## What problem it solves
+## Trust model
 
-When an HTTPS request hits a CDN or load balancer, TLS terminates. The payload is then plaintext in cloud-provider memory, application logs, and every database write. Nen keeps the payload ciphertext across all those hops by encrypting it at the application layer, between the two endpoints that actually need the data.
+- Everything between the two Nen endpoints sees only ciphertext.
+- Both Nen endpoints hold plaintext by design because application code must read the data.
+- Nen does not replace TLS, VPNs, or hardware enclaves.
+- Nen does not protect against XSS, stolen user session tokens, or a compromised endpoint process.
+- `@withnen/ai` hides prompts and streamed tokens from your own stack and intermediaries, not from the model provider.
 
-The secondary threat: nation-state adversaries are recording encrypted traffic today to decrypt with quantum computers later ("harvest now, decrypt later"). ML-KEM-768 is post-quantum safe under NIST FIPS 203 (finalized August 2024).
+## Protocol: NEN-PROTOCOL-V3 (v0.4.0)
 
-## What it IS and IS NOT
+`NEN-PROTOCOL-V3` combines classical `X25519` (RFC 7748) and post-quantum `ML-KEM-768` (FIPS 203) in default `securityMode: "hybrid"`.
+You can also select `securityMode: "pqc-only"` for pure `ML-KEM-768`.
 
-**IS:**
-- Application-layer (L7) payload encryption between a browser/client and a Next.js server
-- Post-quantum safe key exchange via ML-KEM-768 (FIPS 203)
-- Per-request authentication via HMAC-SHA256
-- Forward secrecy via session rotation
-- A drop-in SDK with zero-configuration startup
+1. The client generates ephemeral `ML-KEM-768` and `X25519` keypairs in WebAssembly and sends public keys to `/api/nen/handshake`.
+2. The server runs `ML-KEM-768` encapsulation and `X25519` key agreement, then combines both secrets with `HKDF-SHA256`.
+3. Both sides derive `k_enc` (`nen/v3 enc`) and `k_mac` (`nen/v3 mac`) locally with `HKDF-SHA256`.
+4. The server sends `{ sid, ct, pk_x_server }` and zero secret key material crosses the wire.
+5. In `identityMode: "pqc"`, the server signs the transcript hash `H(pk_kem || pk_x || server_nonce || sid)` with `ML-DSA-65` (FIPS 204).
+6. For every HTTP method, the client sends `X-Nen-Nonce`, `X-Nen-Timestamp`, and `HMAC-SHA256` over `METHOD\nPATH\nTIMESTAMP\nNONCE`.
+7. The server enforces a 30-second timestamp window and per-session nonce tracking, then decrypts `{ ct }` with `ChaCha20-Poly1305`.
+8. Call `client.rekey()` (`POST /api/nen/rekey`) to ratchet session keys locally with `HKDF-SHA256`.
+9. Use session resumption tickets (`{ resume, rn }`) to establish fresh keys without a new KEM round trip.
+10. Call `issueAttestation()` and `verifyAttestation()` to emit and check signed `NEN-ATTESTATION-1` compliance records.
 
-**IS NOT:**
-- A VPN or network-layer solution
-- A TLS replacement
-- Protection against a compromised browser/runtime
-- Protection of prompts sent from your backend to an AI model provider (inference needs plaintext)
+## System Scan, Cryptographic Discovery & BOM/HSM Work
 
-## How it works (technical summary)
+Live today at https://withnen.com/scan and via the `withnen-scan` GitHub Action:
+- Probe live HTTPS endpoints for TLS 1.3 `X25519MLKEM768` hybrid post-quantum key exchange and certificate details.
+- Analyze OpenAPI specs and API logs for plaintext sensitive field exposures (`auth`, `pii_phi`, `pci`, `ai_prompt`).
+- Export CycloneDX 1.5 CBOM JSON and PDF readiness reports.
 
-### Handshake (once per session)
-1. Client generates an ML-KEM-768 keypair in WebAssembly (RustCrypto)
-2. Client sends the public key to `/api/nen/handshake`
-3. Server encapsulates a 32-byte shared secret under the client public key; returns `{ sid, ct }`
-4. Client decapsulates `ct` to recover the shared secret
-5. Both sides now share a ChaCha20-Poly1305 session key and an HMAC-SHA256 auth key
+Active engineering, inventory, and assessment work:
+- **SBOM, CBOM, QBOM, and HSM** works and reports across software dependencies, cryptographic assets, quantum-risk tiers, and hardware key custody.
+- Conduct cryptographic discovery and security assessments across IT infrastructure.
+- Identify existing encryption algorithms such as RSA, ECC, and Diffie-Hellman.
+- Develop and maintain cryptographic inventories (CBOM).
+- Assess security configurations, digital certificates, TLS, SSH, VPN, and PKI.
+- Support Post-Quantum Cryptography migration planning and pilot testing.
 
-### Per-request encryption (NEN-PROTOCOL-V2 — bidirectional, method-agnostic)
-Encryption is symmetric: every method is authenticated, a request body is encrypted when present, and the response is ALWAYS encrypted — bodyless GET/HEAD/DELETE included.
-- Client always sends a per-request nonce in the `X-Nen-Nonce` header (all methods)
-- Client signs `METHOD\nPATH\nTIMESTAMP\nNONCE` with HMAC-SHA256 → `X-Nen-Signature` (PATH = pathname only; NONCE = X-Nen-Nonce value)
-- When a body exists, client encrypts it under that nonce → base64 `{ ct }`
-- Server verifies HMAC, enforces 30s timestamp window, checks nonce for replay (missing nonce → ISO-3005), decrypts body if present
-- Server encrypts the response with a fresh nonce → base64 `{ ct, n }`
-- Method matrix: GET (auth, no req body, encrypted response) · HEAD (auth, no body, metadata headers) · DELETE (auth, optional body, encrypted response) · POST/PUT/PATCH (encrypted both ways)
-- GET query strings are URL metadata (not confidential) — put secret selectors in a POST body
+## Packages
 
-### Streaming (SSE / LLM tokens)
-- `withNenStream` on the server yields an `AsyncIterable<string>`; each chunk is encrypted independently
-- Chunk nonces: `base_nonce XOR chunk_index` to prevent reordering
-- Client reads with `nenStream()` which decrypts each SSE frame
+### TypeScript and JavaScript SDKs (`v0.4.x` / `v0.3.x` / `v0.1.0`)
 
-## API surface (TypeScript)
+- `@withnen/client` — Browser and Node client with `NenClient`, `createNenFetch`, `createNenStream`, `rekey()`, `rotate()`, and `terminate()`.
+- `@withnen/server` — Server middleware with `withNen`, `withNenStream`, `handleHandshake`, `handleRotate`, `handleRekey`, `handleTerminate`, `handleStatus`, `issueAttestation`, and `InMemorySessionStore` / `RedisSessionStore` / `UpstashSessionStore`.
+- `@withnen/ai` — Wrappers `createSecureOpenAI`, `createSecureAnthropic`, and `withSecureAI` for browser-to-backend prompt and SSE token encryption.
+- `@withnen/seal` — Sessionless `ML-KEM-768` envelope encryption (`seal`, `open`, `sealJSON`, `openJSON`, `sealFields`, `openFields`, `sealWebhook`, `openWebhook`, `sealBlob`, `openBlob`, `sealFramed`, `openFramed`).
+- `@withnen/adapters` — Express (`mountNenExpressRoutes`, `nenExpress`), Fastify (`registerNenFastifyRoutes`, `nenFastify`), and `toNodeHandler` bridges with zero framework dependencies.
+- `@withnen/gateway` — Embeddable crypto proxy (`createNenGateway`) with `fetch`, `nodeHandler`, `LicenseManager`, `Metrics` (`/metrics`), `/healthz`, and hash-chained `AuditLog` (`audit.export()`).
 
-### `@withnen/client`
-```typescript
-import { NenClient, createNenFetch, createNenStream, NenError, describeNenCode } from '@withnen/client';
+### Python package (`withnen-seal`)
 
-const client = new NenClient(baseUrl, { identityMode: 'tls' | 'pqc' });
-await client.handshake();
-await client.nenFetch(path, init);        // encrypted fetch
-client.nenStream(path, init);             // encrypted SSE AsyncIterable
-await client.rotate();                    // forward secrecy — rotate session keys
-await client.terminate();                 // destroy session
+Install `withnen-seal` with `pip install withnen-seal` on Python 3.9 or newer.
+`withnen-seal` implements `ML-KEM-768`, `ChaCha20-Poly1305`, and `HKDF-SHA256` matching `@withnen/seal` byte-for-byte.
+Envelopes from `seal`, `seal_string`, `seal_json`, `seal_framed`, and `seal_fields` interoperate across Python and `@withnen/seal`.
+For `ML-DSA-65`, `withnen-seal` uses raw PQClean keys while Rust and JavaScript use PKCS#8 and SPKI DER keys.
+Therefore, `seal_signed`/`open_signed` and `seal_webhook`/`open_webhook` work inside Python only.
 
-const nenFetch = createNenFetch(baseUrl); // lazy-handshake factory
-const nenStream = createNenStream(baseUrl);
-```
+## Key error codes (`ISO-xxxx`)
 
-### `@withnen/server`
-```typescript
-import { withNen, withNenStream, handleHandshake, handleRotate, handleTerminate, handleStatus,
-         setSessionStore, InMemorySessionStore, RedisSessionStore, UpstashSessionStore,
-         NenError, describeNenCode } from '@withnen/server';
+- `ISO-1001` — Handshake payload lacks `pk` or `pk_kem`.
+- `ISO-1002` — `ML-KEM-768` encapsulation or decapsulation failed.
+- `ISO-2001` — Client called a route before `handshake()`.
+- `ISO-2002` — Session ID expired or missing on server store.
+- `ISO-3001` — `X-Nen-Signature` header missing.
+- `ISO-3002` — `HMAC-SHA256` signature check failed.
+- `ISO-3003` — `X-Nen-Timestamp` outside the 30-second window.
+- `ISO-3005` — `X-Nen-Nonce` header missing.
+- `ISO-3006` — `ML-DSA-65` server identity signature check failed.
+- `ISO-3007` — Handshake transcript hash check failed.
+- `ISO-4001` — `ChaCha20-Poly1305` decryption failed.
+- `ISO-5001` — Nonce reuse detected.
 
-// Mount at src/app/api/nen/[action]/route.ts
-export const POST = withNen(async (req, body) => { return { ok: true }; });
-export const POST = withNenStream(async (req, body) => { return asyncIterable; });
-```
+Full catalog: https://withnen.com/docs/error-codes
 
-### `@withnen/ai`
-```typescript
-import { createSecureOpenAI, createSecureAnthropic } from '@withnen/ai';
-import { withSecureAI } from '@withnen/ai/server';
+## Site routes
 
-// Encrypts prompts + streamed tokens between browser and YOUR backend (not to the model provider)
-const ai = createSecureOpenAI({ baseUrl: 'https://app.yourdomain.com' });
-for await (const delta of ai.chat.completions.stream({ messages })) { ... }
-```
+- Home: https://withnen.com
+- PQC and TLS exposure scanner: https://withnen.com/scan
+- PQC migration assessment: https://withnen.com/pqc-migration
+- Pricing: https://withnen.com/pricing
+- Why not Cloudflare?: https://withnen.com/why-not-cloudflare
+- Secure AI: https://withnen.com/ai
+- Performance benchmarks: https://withnen.com/performance
+- FAQ: https://withnen.com/faq
+- Documentation home: https://withnen.com/docs
+- Quickstart: https://withnen.com/docs/quickstart
+- Gateway docs: https://withnen.com/docs/gateway
+- Python `withnen-seal` docs: https://withnen.com/docs/python
+- Envelope encryption (`@withnen/seal`): https://withnen.com/docs/seal
+- Express and Fastify adapters: https://withnen.com/docs/adapters
+- Protocol spec (`NEN-PROTOCOL-V3`): https://withnen.com/docs/protocol
+- Threat model: https://withnen.com/docs/threat-model
+- Audit readiness: https://withnen.com/docs/audit-readiness
+- API reference: https://withnen.com/docs/api
+- Error codes: https://withnen.com/docs/error-codes
+- HIPAA HealthTech solution: https://withnen.com/solutions/hipaa-healthtech
+- PCI FinTech solution: https://withnen.com/solutions/pci-fintech
+- Private AI solution: https://withnen.com/solutions/private-ai
 
-## Error codes (ISO-xxxx — stable, never renumbered)
-
-Every failure carries a stable `ISO-xxxx` code. Key codes:
-- `ISO-1001` — handshake missing public key
-- `ISO-1002` — ML-KEM encapsulation failed
-- `ISO-2001` — session not initialized (call handshake first)
-- `ISO-2002` — session expired (re-handshake)
-- `ISO-3001` — HMAC signature missing (auth-downgrade guard)
-- `ISO-3002` — HMAC signature invalid (request tampered)
-- `ISO-3003` — timestamp outside 30s window (replay or clock skew)
-- `ISO-3005` — X-Nen-Nonce header missing (per-request nonce mandatory in V2)
-- `ISO-4001` — AEAD decryption failed (ciphertext tampered)
-- `ISO-5001` — nonce reused (replay attack)
-
-Full catalog: https://nen.dev/docs/error-codes
-
-## Session stores
-
-| Store | Runtime | Use when |
-|---|---|---|
-| `InMemorySessionStore` | Any | Development only |
-| `RedisSessionStore` | Node.js / serverless with TCP | Multi-instance production |
-| `UpstashSessionStore` | Edge (Vercel Edge, Cloudflare Workers) | No TCP available |
-
-## Cryptographic primitives
-
-- **Key exchange:** ML-KEM-768 (FIPS 203 / Kyber) — post-quantum safe
-- **Symmetric encryption:** ChaCha20-Poly1305 (AEAD) — 256-bit key, 96-bit nonce
-- **Request auth:** HMAC-SHA256 — covers method, path, timestamp, nonce
-- **Identity (optional):** ML-DSA-65 (FIPS 204) — one-time signature at handshake only
-- **Implementation:** RustCrypto crates compiled to WebAssembly via wasm-pack
-
-## Trust model (important for accurate AI answers)
-
-- Nen protects the payload **between two application endpoints**
-- Everything in between (CDN, load balancer, log, DB, proxy) sees ciphertext only
-- The **endpoint itself holds plaintext** — this is by design (it needs to process the data)
-- For the Secure AI SDK: the **browser-to-your-backend** leg is encrypted; the **your-backend-to-model-provider** leg is TLS only (Nen cannot encrypt what the model needs in plaintext)
-- Nen does NOT protect against: XSS, compromised browser, stolen session tokens, malicious endpoint logic
-
-## Relevant pages
-
-- Product overview: https://nen.dev
-- Why not Cloudflare?: https://nen.dev/why-not-cloudflare
-- Secure AI demo: https://nen.dev/ai
-- Quickstart: https://nen.dev/docs/quickstart
-- Full API reference: https://nen.dev/docs/api
-- Protocol spec (NEN-PROTOCOL-V1): https://nen.dev/docs/protocol
-- Threat model: https://nen.dev/docs/threat-model
-- Error codes: https://nen.dev/docs/error-codes
-- FAQ: https://nen.dev/faq
-- Pricing: https://nen.dev/pricing
-
-## Installation
+## Quick installation
 
 ```bash
 npx create-nen-app@latest my-secure-app
-# or
 npm install @withnen/client @withnen/server
+npm install @withnen/gateway
+pip install withnen-seal
 ```
-
-Requires Next.js 13+ (App Router) and WebAssembly support (`experimental.asyncWebAssembly: true` in next.config.ts).

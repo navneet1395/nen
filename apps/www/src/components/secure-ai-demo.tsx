@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { trackMetaEvent } from "@/lib/meta-events";
 import {
   Send,
   ShieldCheck,
@@ -144,6 +145,13 @@ export function SecureAIDemo() {
     setTokens("");
     setWire([]);
     setPhase("handshaking");
+    void trackMetaEvent("DemoInteracted", {
+      customData: {
+        demo: "secure-ai",
+        action: "send",
+        example: ex.label,
+      },
+    });
 
     // 1. Handshake request
     await delay(120);
@@ -243,6 +251,13 @@ export function SecureAIDemo() {
     setTokens("");
     setWire([]);
     setPhase("idle");
+    void trackMetaEvent("DemoInteracted", {
+      customData: {
+        demo: "secure-ai",
+        action: "select_example",
+        example: EXAMPLES[idx].label,
+      },
+    });
   };
 
   const isRunning =

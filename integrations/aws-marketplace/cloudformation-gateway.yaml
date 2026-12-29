@@ -1,0 +1,168 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Deploy @withnen/gateway on AWS ECS Fargate behind an Application Load Balancer.
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: Target VPC ID for the ECS service and load balancer.
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Subnet IDs for the ECS tasks and load balancer.
+  GatewayImage:
+    Type: String
+    Default: node:22-alpine
+    Description: Container image that includes @withnen/gateway in /app.
+  UpstreamUrl:
+    Type: String
+    Description: Trusted internal upstream URL for decrypted API requests.
+  LicenseSecretArn:
+    Type: String
+    Description: AWS Secrets Manager ARN for NEN_LICENSE.
+  AuthorityPublicKeySecretArn:
+    Type: String
+    Description: AWS Secrets Manager ARN for NEN_LICENSE_AUTHORITY_PUBLIC_KEY.
+
+Resources:
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/ecs/${AWS::StackName}-withnen-gateway"
+      RetentionInDays: 30
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadNenSecrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref LicenseSecretArn
+                  - !Ref AuthorityPublicKeySecretArn
+
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow inbound HTTPS traffic to the gateway load balancer.
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow inbound port 8080 from the load balancer only.
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+
+  EcsCluster:
+    Type: AWS::ECS::Cluster
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${AWS::StackName}-withnen-gateway"
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: "512"
+      Memory: "1024"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: nen-gateway
+          Image: !Ref GatewayImage
+          Essential: true
+          WorkingDirectory: /app
+          Command:
+            - node
+            - --input-type=module
+            - -e
+            - "import { createServer } from 'node:http'; import { createNenGateway } from '@withnen/gateway'; const gateway = createNenGateway({ upstream: process.env.NEN_UPSTREAM_URL, license: process.env.NEN_LICENSE, licenseAuthorityPublicKeyB64: process.env.NEN_LICENSE_AUTHORITY_PUBLIC_KEY, enforcement: 'fail-closed' }); createServer(gateway.nodeHandler).listen(Number(process.env.PORT || 8080), '0.0.0.0');"
+          PortMappings:
+            - ContainerPort: 8080
+              Protocol: tcp
+          Environment:
+            - Name: PORT
+              Value: "8080"
+            - Name: NEN_UPSTREAM_URL
+              Value: !Ref UpstreamUrl
+          Secrets:
+            - Name: NEN_LICENSE
+              ValueFrom: !Ref LicenseSecretArn
+            - Name: NEN_LICENSE_AUTHORITY_PUBLIC_KEY
+              ValueFrom: !Ref AuthorityPublicKeySecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Port: 8080
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref VpcId
+      HealthCheckPath: /healthz
+      HealthCheckProtocol: HTTP
+      Matcher:
+        HttpCode: "200"
+
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Scheme: internet-facing
+      SecurityGroups:
+        - !Ref AlbSecurityGroup
+      Subnets: !Ref SubnetIds
+
+  EcsService:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster: !Ref EcsCluster
+      LaunchType: FARGATE
+      DesiredCount: 2
+      TaskDefinition: !Ref TaskDefinition
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          SecurityGroups:
+            - !Ref TaskSecurityGroup
+          Subnets: !Ref SubnetIds
+      LoadBalancers:
+        - ContainerName: nen-gateway
+          ContainerPort: 8080
+          TargetGroupArn: !Ref TargetGroup
+
+Outputs:
+  LoadBalancerDns:
+    Description: Public DNS hostname of the gateway load balancer.
+    Value: !GetAtt LoadBalancer.DNSName
+  HealthCheckEndpoint:
+    Description: Health check path for license and status checks.
+    Value: /healthz
+  MetricsEndpoint:
+    Description: Prometheus metrics path for monitoring scrapers.
+    Value: /metrics

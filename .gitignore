@@ -28,6 +28,7 @@ out/
 # Testing
 coverage/
 .jest-localstorage
+.jest-localstorage-*
 
 # Logs & profiler output
 *.log

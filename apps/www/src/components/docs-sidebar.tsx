@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, Compass, BookOpen, Cpu, ShieldAlert, FileText, CornerDownRight, Rocket, ScrollText, ShieldCheck, ClipboardCheck, Bug, Lock, Plug } from "lucide-react";
+import { Search, Compass, BookOpen, Cpu, ShieldAlert, FileText, CornerDownRight, Rocket, ScrollText, ShieldCheck, ClipboardCheck, Bug, Lock, Plug, Server, Code2 } from "lucide-react";
 
 interface SidebarItem {
   title: string;
@@ -52,6 +52,12 @@ const DOCS_INDEX: SearchIndexItem[] = [
   // Page: Framework adapters
   { title: "Express & Fastify (@withnen/adapters)", href: "/docs/adapters", type: "page", content: "Run Nen outside Next.js. mountNenExpressRoutes, nenExpress, registerNenFastifyRoutes, nenFastify, toNodeHandler. Zero dependency on either framework, same withNen engine and protocol." },
 
+  // Page: Gateway
+  { title: "Nen Gateway (@withnen/gateway)", href: "/docs/gateway", type: "page", content: "Deploy createNenGateway as a Fetch or nodeHandler crypto proxy. Configure LicenseManager fail-closed enforcement, NEN_LICENSE_AUTHORITY_PUBLIC_KEY, Prometheus /metrics, /healthz, and audit.export()." },
+
+  // Page: Python SDK
+  { title: "Python SDK (withnen-seal)", href: "/docs/python", type: "page", content: "Install withnen-seal for Python ML-KEM-768 envelope encryption. Use seal, open_envelope, seal_json, seal_framed, seal_fields, seal_webhook, and seal_signed. Documents ML-DSA-65 PQClean vs DER keys." },
+
   // Page: Architecture Detail
   { title: "Under the Hood", href: "/docs/architecture", type: "page", content: "Deep dive into Nen architecture." },
   { title: "The WebAssembly Core (core-crypto)", href: "/docs/architecture#the-webassembly-core-core-crypto", type: "heading", page: "Under the Hood", content: "Rust-compiled Wasm core running ML-KEM and ML-DSA natively." },
@@ -87,7 +93,14 @@ const DOCS_INDEX: SearchIndexItem[] = [
 
 // Pages that are a single stable contract across protocol versions — they keep
 // their canonical /docs/* URL and are never prefixed with a version segment.
-const VERSION_INDEPENDENT = new Set(["/docs/error-codes", "/docs/changelog", "/docs/seal", "/docs/adapters"]);
+const VERSION_INDEPENDENT = new Set([
+  "/docs/error-codes",
+  "/docs/changelog",
+  "/docs/seal",
+  "/docs/adapters",
+  "/docs/gateway",
+  "/docs/python",
+]);
 
 export function DocsSidebar() {
   const pathname = usePathname();
@@ -131,6 +144,8 @@ export function DocsSidebar() {
         { title: "Usage", href: "/docs/usage", icon: <Cpu className="w-4 h-4" /> },
         { title: "Envelope Encryption", href: "/docs/seal", icon: <Lock className="w-4 h-4" /> },
         { title: "Express & Fastify", href: "/docs/adapters", icon: <Plug className="w-4 h-4" /> },
+        { title: "Nen Gateway", href: "/docs/gateway", icon: <Server className="w-4 h-4" /> },
+        { title: "Python SDK", href: "/docs/python", icon: <Code2 className="w-4 h-4" /> },
       ],
     },
     {

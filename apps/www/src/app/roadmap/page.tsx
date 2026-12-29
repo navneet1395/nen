@@ -57,6 +57,11 @@ const SECTIONS: Section[] = [
         body:
           "createSecureOpenAI / createSecureAnthropic encrypt the browser-to-your-backend hop — keeping prompts out of your own logs and intermediaries (not from the model provider, which needs plaintext to infer).",
       },
+      {
+        title: "Post-quantum TLS/API scanner & CycloneDX 1.5 CBOM",
+        body:
+          "The live /scan workbench and withnen-scan GitHub Action probe TLS 1.3 X25519MLKEM768 key exchange, scan OpenAPI specs and logs for plaintext risk, and export CycloneDX 1.5 CBOM JSON and PDF readiness reports.",
+      },
     ],
   },
   {
@@ -64,6 +69,11 @@ const SECTIONS: Section[] = [
     heading: "Being worked on",
     tone: "progress",
     items: [
+      {
+        title: "SBOM, CBOM, QBOM & HSM discovery and reporting",
+        body:
+          "Expanding automated reporting and engineering assessments across IT infrastructure — mapping RSA, ECC, and Diffie-Hellman usage, developing living CBOM/SBOM/QBOM inventories, auditing digital certificates, TLS, SSH, VPN, PKI, and HSM configurations, and supporting PQC migration planning and pilot testing.",
+      },
       {
         title: "External security review",
         body:
