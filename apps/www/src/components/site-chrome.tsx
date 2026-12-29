@@ -7,43 +7,41 @@ import { FeedbackMetrics } from "@/components/feedback-metrics";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 w-full">
-      {/* Glassmorphism nav bar */}
-      <div className="mx-4 mt-4 rounded-2xl glass-strong border border-border">
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-5 py-3.5">
+    <header className="sticky top-0 z-50 w-full px-3 sm:px-5 pt-3 sm:pt-4 pointer-events-none">
+      {/* Floating machined glass nav pill */}
+      <div className="pointer-events-auto max-w-6xl mx-auto rounded-full glass-strong border border-border/80 shadow-[0_10px_36px_-18px_rgba(15,23,42,0.22),inset_0_1px_0_0_rgba(255,255,255,0.22)] dark:shadow-[0_16px_44px_-16px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(178,213,229,0.14)]">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-2.5">
           <Link
             href="/"
-            className="flex items-center gap-2.5 font-bold text-lg tracking-tight group"
+            className="flex items-center gap-2.5 font-bold text-base tracking-tight group shrink-0"
           >
             <div className="relative">
               <Image
                 src="/Logo.svg"
                 alt="Nen Logo"
-                width={28}
-                height={28}
-                className="h-7 w-auto relative z-10"
+                width={26}
+                height={26}
+                className="h-6.5 w-auto relative z-10"
               />
-              <div className="absolute inset-0 bg-primary/20 blur-lg rounded-full" />
+              <div className="absolute inset-0 bg-primary/25 blur-lg rounded-full" />
             </div>
             <span className="gradient-text">Nen</span>
           </Link>
 
-          <nav className="flex items-center gap-1 sm:gap-2 text-sm font-medium">
+          <nav className="flex items-center gap-0.5 sm:gap-1 text-[13px] font-medium">
             {[
-              { href: "/scan", label: "PQC Scan", hidden: "hidden sm:inline" },
-              { href: "/pqc-migration", label: "Migration", hidden: "hidden lg:inline" },
-              { href: "/performance", label: "Performance", hidden: "hidden xl:inline" },
-              { href: "/why-not-cloudflare", label: "Why not Cloudflare?", hidden: "hidden xl:inline" },
-              { href: "/ai", label: "Secure AI", hidden: "hidden md:inline" },
-              { href: "/faq", label: "FAQ", hidden: "hidden xl:inline" },
-              { href: "/blog", label: "Blog", hidden: "hidden xl:inline" },
-              { href: "/pricing", label: "Pricing", hidden: "hidden sm:inline" },
-              { href: "/docs", label: "Docs", hidden: "hidden sm:inline" },
+              { href: "/scan", label: "PQC Scan", hidden: "hidden sm:inline-flex" },
+              { href: "/pqc-migration", label: "Migration", hidden: "hidden lg:inline-flex" },
+              { href: "/performance", label: "Performance", hidden: "hidden xl:inline-flex" },
+              { href: "/why-not-cloudflare", label: "TLS + Nen", hidden: "hidden xl:inline-flex" },
+              { href: "/ai", label: "Secure AI", hidden: "hidden md:inline-flex" },
+              { href: "/pricing", label: "Pricing", hidden: "hidden sm:inline-flex" },
+              { href: "/docs", label: "Docs", hidden: "hidden sm:inline-flex" },
             ].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`${item.hidden} px-3 py-1.5 rounded-lg transition-all duration-300 text-muted-foreground hover:text-primary hover:bg-muted/50`}
+                className={`${item.hidden} items-center px-3 py-1.5 rounded-full transition-all duration-200 text-muted-foreground hover:text-foreground hover:bg-primary/10`}
               >
                 {item.label}
               </Link>
@@ -52,16 +50,16 @@ export function SiteHeader() {
               href="https://github.com/navneet1395/nen"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline px-3 py-1.5 rounded-lg transition-all duration-300 text-muted-foreground hover:text-primary hover:bg-muted/50"
+              className="hidden lg:inline-flex items-center px-3 py-1.5 rounded-full transition-all duration-200 text-muted-foreground hover:text-foreground hover:bg-primary/10"
             >
               GitHub
             </a>
             <Link
               href="/docs/quickstart"
-              className={`hidden sm:inline-flex ${buttonVariants({
+              className={`hidden sm:inline-flex ml-1.5 ${buttonVariants({
                 variant: "default",
                 size: "sm",
-              })} glow-blue-sm hover:glow-blue transition-all duration-300`}
+              })} !rounded-full !px-4 glow-blue-sm hover:glow-blue transition-all duration-300`}
             >
               Get Started
             </Link>

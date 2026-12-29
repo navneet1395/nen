@@ -767,8 +767,8 @@ export function AsciiWildlifeBackdrop() {
 
     const drawGridLines = (cols: number, rows: number) => {
       ctx.strokeStyle = isDark
-        ? "rgba(255, 255, 255, 0.025)"
-        : "rgba(15, 23, 42, 0.032)";
+        ? "rgba(178, 213, 229, 0.014)"
+        : "rgba(15, 23, 42, 0.018)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 0; x <= cols; x++) {
@@ -909,7 +909,7 @@ export function AsciiWildlifeBackdrop() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 select-none"
+      className="pointer-events-none fixed inset-0 z-0 select-none v2-wildlife-mask opacity-[0.58] dark:opacity-[0.68] transition-opacity duration-500"
     />
   );
 }
