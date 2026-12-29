@@ -1,31 +1,44 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { ReactLenis, useLenis } from "lenis/react";
+import { useEffect, useRef } from "react";
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const mql = window.matchMedia(REDUCED_MOTION_QUERY);
-  mql.addEventListener("change", callback);
-  return () => mql.removeEventListener("change", callback);
-}
-
-function getReducedMotionSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
-}
-
+/**
+ * Lightweight native-scroll shell (zero wheel hijacking, zero scroll jank).
+ * Renders a razor-thin GPU-composited reading progress hairline at top.
+ */
 function ScrollProgressHairline() {
   const barRef = useRef<HTMLDivElement>(null);
 
-  useLenis((lenis) => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const progress = Math.min(1, Math.max(0, lenis.progress || 0));
-    bar.style.transform = `scaleX(${progress})`;
-  });
+  useEffect(() => {
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      const bar = barRef.current;
+      if (!bar) return;
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      bar.style.transform = `scaleX(${progress.toFixed(4)})`;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   return (
     <div
@@ -34,7 +47,7 @@ function ScrollProgressHairline() {
     >
       <div
         ref={barRef}
-        className="h-full w-full origin-left bg-gradient-to-r from-primary/50 via-primary to-emerald-400/80 transition-opacity duration-300"
+        className="h-full w-full origin-left bg-gradient-to-r from-primary/50 via-primary to-emerald-400/80 will-change-transform"
         style={{ transform: "scaleX(0)" }}
       />
     </div>
@@ -48,42 +61,10 @@ export function LenisShell({
   children: React.ReactNode;
   className?: string;
 }) {
-  const reduceMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
-    () => false,
-  );
-
-  useEffect(() => {
-    const html = document.documentElement;
-    if (reduceMotion) {
-      html.classList.remove("lenis", "lenis-smooth");
-      return;
-    }
-    html.classList.add("lenis", "lenis-smooth");
-    return () => {
-      html.classList.remove("lenis", "lenis-smooth", "lenis-stopped");
-    };
-  }, [reduceMotion]);
-
-  if (reduceMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
-    <ReactLenis
-      root
-      options={{
-        lerp: 0.085,
-        duration: 1.15,
-        smoothWheel: true,
-        wheelMultiplier: 0.95,
-        touchMultiplier: 1.4,
-        anchors: true,
-      }}
-    >
+    <>
       <ScrollProgressHairline />
       <div className={className}>{children}</div>
-    </ReactLenis>
+    </>
   );
 }

@@ -160,7 +160,7 @@ export function V2HeroStage() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-10 -top-6 bottom-6 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(126,200,227,0.14)_0%,transparent_70%)] blur-2xl -z-10"
+          className="pointer-events-none absolute -inset-x-10 -top-6 bottom-6 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(126,200,227,0.12)_0%,transparent_70%)] -z-10"
         />
         <div className="rounded-[2rem] p-2 v2-bezel-shell shimmer-border">
           <div className="rounded-[calc(2rem-0.5rem)] v2-bezel-core overflow-hidden">

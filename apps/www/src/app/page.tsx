@@ -22,10 +22,9 @@ import { SequenceDiagram } from "@/components/sequence-diagram";
 import { InteractiveDemo } from "@/components/interactive-demo";
 import { BenchmarksDashboard } from "@/components/benchmarks-dashboard";
 import { LenisShell } from "@/components/v2/lenis-shell";
-import { AsciiArtStage } from "@/components/v2/ascii-art-stage";
 import { AsciiDecode } from "@/components/v2/ascii-decode";
-import { AsciiWildlifeBackdrop } from "@/components/v2/ascii-wildlife-backdrop";
-import { CryptoTelemetryPanel } from "@/components/v2/crypto-telemetry-panel";
+import { AmbientWildlifeBackdrop } from "@/components/v2/ascii-wildlife-backdrop";
+import { IsometricCryptoDiagrams } from "@/components/v2/isometric-crypto-diagrams";
 import { CryptoDiscoverySection } from "@/components/v2/crypto-discovery-section";
 import { V2HeroStage } from "@/components/v2/v2-hero-stage";
 
@@ -182,8 +181,8 @@ export default function Home() {
       {/* Layered atmospheric gradient wash (deep obsidian-ice / porcelain-ice) */}
       <div aria-hidden="true" className="v2-atmosphere" />
 
-      {/* Center-masked procedural ASCII wildlife framing margins */}
-      <AsciiWildlifeBackdrop />
+      {/* Center-masked crisp vector wildlife framing margins (zero canvas lag) */}
+      <AmbientWildlifeBackdrop />
 
       <div className="relative z-10 flex flex-col min-h-screen">
         <SiteHeader />
@@ -192,19 +191,24 @@ export default function Home() {
           {/* ───────────────────────── Hero ───────────────────────── */}
           <V2HeroStage />
 
-          {/* ───────── Animated ASCII Carrier Pulse Divider ───────── */}
+          {/* ───────── Crisp Zero-Lag Isometric Carrier Hairline Divider ───────── */}
           <div
             aria-hidden="true"
-            className="w-full max-w-5xl mx-auto px-6 mt-2 mb-4 opacity-70 dark:opacity-80 v2-dissolve-edges"
+            className="w-full max-w-5xl mx-auto px-6 mt-2 mb-4"
           >
-            <AsciiArtStage
-              piece="pulse-line"
-              mode="divider"
-              speed={0.85}
-              maxFps={20}
-              minFontSize={8}
-              maxFontSize={12}
-            />
+            <svg viewBox="0 0 1000 32" className="w-full h-8 text-primary/45" fill="none">
+              <line x1="0" y1="16" x2="360" y2="16" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+              <polyline
+                points="360,16 392,16 406,6 420,26 434,10 448,22 462,16 538,16 552,26 566,6 580,22 594,12 608,16 640,16"
+                stroke="currentColor"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <line x1="640" y1="16" x2="1000" y2="16" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+              <circle cx="500" cy="16" r="3" fill="currentColor" fillOpacity="0.7" />
+              <rect x="492" y="8" width="16" height="16" rx="2" stroke="currentColor" strokeOpacity="0.35" strokeWidth="0.9" transform="rotate(45 500 16)" />
+            </svg>
           </div>
 
           {/* ─────────────────── 01 / The problem ─────────────────── */}
@@ -439,8 +443,8 @@ export const POST = withNen(async (req, body) => {
                 </div>
               </div>
 
-              {/* Interactive ASCII Topology + Decode Stage */}
-              <CryptoTelemetryPanel />
+              {/* Interactive Isometric Line Cutaway Diagrams (zero canvas lag) */}
+              <IsometricCryptoDiagrams />
 
               <div className="flex items-start gap-3 max-w-3xl border-l-2 border-primary/45 pl-4 py-1 text-sm text-muted-foreground v2-reading-scrim">
                 <Lock className="w-4 h-4 text-primary shrink-0 mt-0.5" />
