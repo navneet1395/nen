@@ -289,6 +289,12 @@
       inset 0 1px 0 0 var(--glass-strong-inset);
   }
 
+  .glass-nav {
+    background: hsl(var(--background) / 0.84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
   .glass-panel {
     background: var(--glass-panel-bg);
     backdrop-filter: blur(16px);
@@ -794,6 +800,26 @@ html.lenis.lenis-smooth iframe {
   .v2-jelly-pulse {
     animation: none !important;
   }
+}
+
+/* ─────────────────── Nen guardian (CSS-only, finite idle) ─────────────────── */
+@keyframes nenBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes nenBlink {
+  0%, 92% { opacity: 0; }
+  93%, 100% { opacity: 1; }
+}
+.nen-guardian { animation: nenBob 2.8s ease-in-out 3; }
+.nen-guardian-blink { opacity: 0; animation: nenBlink 2.8s linear 3; }
+button:hover > .nen-guardian { animation: nenBob 1.4s ease-in-out infinite; }
+.nen-guardian[data-alert] { transform: translateY(-4px); animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nen-guardian,
+  .nen-guardian-blink,
+  button:hover > .nen-guardian { animation: none; }
 }
 
 .v2-canvas-cover > canvas {

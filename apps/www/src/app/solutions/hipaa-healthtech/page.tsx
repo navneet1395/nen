@@ -9,7 +9,7 @@ import { ArrowRight, Check, Lock, ShieldCheck, Stethoscope } from "lucide-react"
 const PAGE_URL = "https://withnen.com/solutions/hipaa-healthtech";
 
 export const metadata: Metadata = {
-  title: "HIPAA HealthTech Payload Encryption | Nen",
+  title: "HIPAA HealthTech Payload Encryption",
   description:
     "Keep ePHI as ciphertext past TLS termination across CDN nodes, proxies, and log pipelines using NEN-PROTOCOL-V3, @withnen/seal, and @withnen/gateway. Endpoints hold plaintext by design.",
   keywords: [

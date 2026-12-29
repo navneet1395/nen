@@ -9,7 +9,7 @@ import { ArrowRight, Check, Landmark, Lock, ShieldCheck } from "lucide-react";
 const PAGE_URL = "https://withnen.com/solutions/pci-fintech";
 
 export const metadata: Metadata = {
-  title: "PCI FinTech Payload Encryption | Nen",
+  title: "PCI FinTech Payload Encryption",
   description:
     "Keep cardholder data, payment webhooks, and ledger payloads as ciphertext past TLS termination using NEN-PROTOCOL-V3, @withnen/gateway, and @withnen/seal. Endpoints hold plaintext by design.",
   keywords: [

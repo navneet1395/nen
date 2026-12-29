@@ -26,18 +26,17 @@ interface SearchIndexItem {
 
 const DOCS_INDEX: SearchIndexItem[] = [
   // Page: Introduction
-  { title: "Introduction", href: "/docs", type: "page", content: "Introduction to Nen: Next-generation cryptographic tool for seamless PQC integration." },
+  { title: "Introduction", href: "/docs", type: "page", content: "Introduction to Nen: end-to-end payload encryption for APIs, on top of TLS." },
   { title: "Why Nen? (TLS + Nen)", href: "/docs#why-nen", type: "heading", page: "Introduction", content: "TLS encrypts the channel; Nen encrypts the payload that survives TLS termination — logs, DBs, proxies." },
   { title: "Why Nen?", href: "/docs#why-nen", type: "heading", page: "Introduction", content: "Protects application layer, prevents store-now-decrypt-later attacks." },
   { title: "Architecture at a Glance", href: "/docs#architecture-at-a-glance", type: "heading", page: "Introduction", content: "Overview of client, server, and WebAssembly components." },
 
   // Page: Quickstart
-  { title: "Quickstart", href: "/docs/quickstart", type: "page", content: "Zero to an encrypted API call in ten lines. npx create-nen-app, mount session routes, protect an endpoint, call nenFetch. TLS plus Nen." },
+  { title: "Quickstart", href: "/docs/quickstart", type: "page", content: "Zero to an encrypted API call in ten lines. Install, mount session routes, protect an endpoint, call nenFetch. TLS plus Nen." },
 
   // Page: Installation
   { title: "Installation", href: "/docs/installation", type: "page", content: "Get started with installing Nen packages." },
-  { title: "Using the CLI (Recommended)", href: "/docs/installation#using-the-cli-recommended", type: "heading", page: "Installation", content: "npx create-nen-app command creates boilerplate with configuration." },
-  { title: "Manual Installation", href: "/docs/installation#manual-installation", type: "heading", page: "Installation", content: "Manual setup for nen-server and nen-client packages." },
+  { title: "WebAssembly config", href: "/docs/installation#webassembly-config", type: "heading", page: "Installation", content: "next.config.ts setting that bundles the Wasm core." },
   { title: "Prerequisites", href: "/docs/installation#prerequisites", type: "heading", page: "Installation", content: "NodeJS runtime, NextJS or Express backend requirements." },
 
   // Page: Usage

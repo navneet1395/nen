@@ -8,8 +8,8 @@ import { FeedbackMetrics } from "@/components/feedback-metrics";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 w-full px-3 sm:px-5 pt-3 sm:pt-4 pointer-events-none">
-      {/* Floating machined glass nav pill */}
-      <div className="pointer-events-auto max-w-6xl mx-auto rounded-full glass-strong border border-border/80 shadow-[0_10px_36px_-18px_rgba(15,23,42,0.22),inset_0_1px_0_0_rgba(255,255,255,0.22)] dark:shadow-[0_16px_44px_-16px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(178,213,229,0.14)]">
+      {/* Floating machined glass nav pill (light blur for smooth compositing) */}
+      <div className="pointer-events-auto max-w-6xl mx-auto rounded-full glass-nav border border-border/80 shadow-[0_10px_36px_-18px_rgba(15,23,42,0.22),inset_0_1px_0_0_rgba(255,255,255,0.22)] dark:shadow-[0_16px_44px_-16px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(178,213,229,0.14)]">
         <div className="flex items-center justify-between px-4 sm:px-5 py-2.5">
           <Link
             href="/"

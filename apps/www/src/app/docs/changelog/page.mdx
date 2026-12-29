@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Changelog | Nen Docs",
+  title: "Changelog",
   description: "Release history for Nen and the @withnen packages: NEN-PROTOCOL-V3 (v0.4.0) hybrid HKDF key schedule, V2 bidirectional per-request nonce, and the wire-breaking changes between them.",
 };
 
@@ -44,8 +44,7 @@ schedule so both sides derive the session keys locally.
   forward secrecy; exposed via `client.rekey()` and `/api/nen/rekey`.
 - **Assurance.** Known-answer tests (KATs) for the key schedule and a `cargo-fuzz`
   target over the wire parser.
-- **Compliance attestation.** An ML-DSA-signed runtime evidence export (the paid tier's
-  headline feature).
+- **Compliance attestation.** An ML-DSA-signed runtime evidence export.
 
 See the [Protocol Spec](/docs/protocol) and [Cryptography Specs](/docs/crypto) for the
 full detail, and `KEY_SCHEDULE.md` in the repo.

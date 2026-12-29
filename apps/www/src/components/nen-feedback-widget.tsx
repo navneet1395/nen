@@ -3,12 +3,22 @@
 import React, { useState, useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { createNenFetch } from "@withnen/client";
 import { WebNenGuardian } from "./ui/web-nen-guardian";
 import { X, MessageCircle, Play, BookOpen, Mail, RotateCcw } from "lucide-react";
 import { Button, buttonVariants } from "./ui/button";
 
-const nenFetch = createNenFetch('');
+/**
+ * Loaded only when someone answers: @withnen/client pulls in the ~100 KB Wasm
+ * core, which must not ship with every page view.
+ */
+async function sendFeedback(body: Record<string, unknown>) {
+  const { createNenFetch } = await import("@withnen/client");
+  await createNenFetch("")("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
 
 interface FeedbackQuestion {
   id: string;
@@ -198,11 +208,7 @@ export function NenFeedbackWidget() {
 
   const handleAnswer = (questionId: string, optionIndex: number) => {
     // Fire-and-forget encrypted telemetry — never blocks the UI.
-    void nenFetch("/api/feedback", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ questionId, optionIndex, path: pathname }),
-    }).catch(() => {});
+    void sendFeedback({ questionId, optionIndex, path: pathname }).catch(() => {});
 
     try {
       const parsed = JSON.parse(
@@ -387,12 +393,7 @@ export function NenFeedbackWidget() {
         style={{ touchAction: 'manipulation' }}
         aria-label="Toggle Nen Feedback"
       >
-        <WebNenGuardian
-          pixel={5}
-          state={isOpen ? "alert" : "idle"}
-          aura={true}
-          className="transition-opacity group-hover:opacity-90"
-        />
+        <WebNenGuardian alert={isOpen} />
         {!isOpen && !showGreeting && (
           <div className="absolute -top-2 -right-2 bg-primary text-primary-foreground rounded-full p-1.5 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
             <MessageCircle className="w-3 h-3" />

@@ -73,8 +73,10 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  // Relative on purpose: each route resolves to its own URL. An absolute URL here
+  // makes every page without its own canonical declare itself a copy of the homepage.
   alternates: {
-    canonical: SITE_URL,
+    canonical: "./",
   },
 };
 

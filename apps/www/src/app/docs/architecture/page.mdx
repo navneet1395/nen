@@ -1,3 +1,8 @@
+export const metadata = {
+  title: "Architecture",
+  description: "How a Nen session works: the hybrid X25519 + ML-KEM-768 handshake, the HKDF key schedule, and the path of an encrypted request.",
+};
+
 import { SequenceDiagram } from "@/components/sequence-diagram";
 
 # Architecture
@@ -6,12 +11,14 @@ Nen's architecture is designed to be **stateless**, **edge-compatible**, and **p
 
 ## Cryptographic Primitives
 
-The protocol leverages four primary cryptographic algorithms:
+The protocol uses six primitives:
 
-1. **ML-KEM (Kyber)**: Implements FIPS 203 for Key Encapsulation. Used to securely establish a shared secret over an insecure channel.
-2. **ML-DSA (Dilithium)**: Implements FIPS 204 for Digital Signatures. Used strictly for identity verification during the handshake phase to prevent active man-in-the-middle attacks.
-3. **ChaCha20Poly1305**: A fast, symmetric authenticated encryption algorithm with associated data (AEAD). The ML-KEM shared secret is used directly as the AEAD key to encrypt all data payloads after the handshake.
-4. **HMAC-SHA256**: Used for hot-path per-request authentication with a separate random key issued at handshake, preventing forgery and replay via strict timestamp windowing and nonce tracking.
+1. **ML-KEM-768**: FIPS 203 key encapsulation. The post-quantum half of the handshake.
+2. **X25519**: Classical key agreement. The second half of the default hybrid handshake, so a session stays safe unless both are broken.
+3. **HKDF-SHA256**: Derives the session keys from the combined secret, independently on each side.
+4. **ML-DSA-65**: FIPS 204 signatures. Optional. The server signs the handshake transcript so the client can detect a man in the middle.
+5. **ChaCha20-Poly1305**: Authenticated encryption for every payload, under the derived key `k_enc`.
+6. **HMAC-SHA256**: Authenticates every request under the derived key `k_mac`, with a timestamp window and nonce tracking to stop replay.
 
 ## The Handshake Protocol
 
@@ -24,37 +31,37 @@ Nen avoids the overhead of managing long-lived stateful connections (like WebSoc
     { id: "store", name: "Session Store", type: "database" },
   ]}
   steps={[
-    { id: "1", from: "client", to: "client", label: "1. Generate ML-KEM Keypair" },
+    { id: "1", from: "client", to: "client", label: "1. Generate ML-KEM + X25519 keypairs" },
     { 
       id: "2", from: "client", to: "middleware", animated: true, color: "primary",
-      label: "2. Send Public Key (+ opt. ML-DSA signature)" 
+      label: "2. Send both public keys" 
     },
     { 
       id: "3", from: "middleware", to: "middleware", 
-      label: "3. Verify signature (if ML-DSA opt-in)",
-      body: "4. Encapsulate → sharedSecret\n5. Generate 32-byte HMAC key" 
+      label: "3. Encapsulate + X25519",
+      body: "4. ss = HKDF(x25519_ss || mlkem_ss)\n5. Derive k_enc and k_mac" 
     },
     { 
       id: "4", from: "middleware", to: "store", animated: true, color: "muted",
-      label: "6. Store Session Keys" 
+      label: "6. Store k_enc, k_mac" 
     },
     { 
       id: "5", from: "middleware", to: "client", animated: true, color: "success",
-      label: "7. Return Ciphertext, sid, HMAC Key" 
+      label: "7. Return ciphertext, X25519 key, sid" 
     },
     { 
       id: "6", from: "client", to: "client", 
-      label: "8. Decapsulate to Shared Secret" 
+      label: "8. Derive the same k_enc, k_mac" 
     }
   ]}
 />
 
-1. **Client Initiation**: The client generates an ML-KEM key pair. Optionally, it also generates an ML-DSA signing key and signs the public key.
-2. **Key Transmission**: The client sends its public key (and optionally its ML-DSA signing public key and signature) to the `/api/nen/handshake` route.
-3. **Server Encapsulation**: The server receives the Public Key, verifies the signature (if present), and generates a 32-byte shared secret using ML-KEM encapsulation. It also generates a separate random 32-byte HMAC key.
-4. **Session Storage**: The server stores the shared secret (ChaCha20 key) and the HMAC key in a pluggable session store — in-memory, Redis, or Upstash (REST, for Edge runtimes) — keyed by a unique `sid`.
-5. **Ciphertext Return**: The server returns the ML-KEM ciphertext, the `sid`, and the base64 HMAC key to the client.
-6. **Client Decapsulation**: The client uses its private key to decapsulate the ciphertext, arriving at the exact same shared secret.
+1. **Client initiation**: The client generates an ephemeral ML-KEM-768 keypair and an ephemeral X25519 keypair.
+2. **Key transmission**: It sends both public keys to `/api/nen/handshake`.
+3. **Server encapsulation**: The server encapsulates against the ML-KEM key and runs X25519 with its own ephemeral key. HKDF-SHA256 combines both results into one shared secret, then derives `k_enc` and `k_mac` from it.
+4. **Session storage**: The server stores the two derived keys, by `sid`, in a pluggable session store: in-memory, Redis, or Upstash (REST, for Edge runtimes).
+5. **Response**: The server returns the `sid`, the ML-KEM ciphertext, and its X25519 public key. With `identityMode: "pqc"` it also signs the transcript with ML-DSA-65. **No key material is transmitted.**
+6. **Client derivation**: The client decapsulates, runs X25519, and derives the same `k_enc` and `k_mac` locally.
 
 ## Data Transport
 
@@ -97,9 +104,9 @@ Once the handshake is complete, all API requests flow as follows:
   ]}
 />
 
-1. The client encrypts the JSON payload with ChaCha20Poly1305 using the ML-KEM shared secret and a fresh nonce.
-2. The client computes an HMAC over the canonical string `METHOD \n PATH \n TIMESTAMP \n NONCE`.
-3. The request is sent with the encrypted body `{ ct, n }` and the headers `X-Nen-Session`, `X-Nen-Timestamp`, and `X-Nen-Signature`.
+1. The client encrypts the JSON payload, when there is one, with ChaCha20-Poly1305 under `k_enc` and a fresh nonce.
+2. The client computes an HMAC under `k_mac` over the canonical string `METHOD \n PATH \n TIMESTAMP \n NONCE`.
+3. The request is sent with the encrypted body `{ ct }` and the headers `X-Nen-Session`, `X-Nen-Timestamp`, `X-Nen-Nonce`, and `X-Nen-Signature`.
 4. The server's middleware fetches the session keys from the session store using the `sid` from `X-Nen-Session`.
 5. It verifies the HMAC-SHA256 signature over the canonical string (`METHOD\nPATH\nTIMESTAMP\nNONCE`). A missing signature is rejected with `ISO-3001`; a bad signature with `ISO-3002`.
 6. It checks the timestamp is within a 30-second window (`ISO-3003`) and that the nonce has not been replayed (`ISO-5001`).

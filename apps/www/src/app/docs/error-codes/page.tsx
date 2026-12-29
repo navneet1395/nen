@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Error codes (ISO-xxxx) reference | Nen Docs",
+  title: "Error codes (ISO-xxxx) reference",
   description:
     "The complete Nen error-code catalog. Every failure inside the Nen layer carries a stable ISO-xxxx code with its HTTP status, cause, and fix. Deep-linkable per code so support can point you straight at the answer.",
 };

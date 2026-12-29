@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 
 export const metadata = {
-  title: "Performance & Benchmarks | Nen",
+  title: "Performance & Benchmarks",
   description:
     "Real, reproducible benchmark results for Nen's post-quantum encryption SDK. 867 req/s peak throughput, 3.2 ms ML-KEM-768 handshake, 0.014 ms per-request crypto overhead. Measured on a single instance with the public SDK.",
   keywords: [
@@ -70,7 +70,7 @@ const findings = [
   {
     label: "p99 latency at peak",
     value: "64 ms",
-    ctx: "well within interactive budget even at peak load",
+    ctx: "at concurrency 50; it passes 1 second at 100",
     color: "text-emerald-400",
   },
   {
@@ -82,7 +82,7 @@ const findings = [
   {
     label: "Crypto overhead",
     value: "0.014 ms",
-    ctx: "median time for ChaCha20-Poly1305 encrypt + decrypt in Wasm — effectively invisible",
+    ctx: "median time for ChaCha20-Poly1305 encrypt + decrypt in Wasm",
     color: "text-rose-400",
   },
   {
@@ -112,10 +112,15 @@ export default function PerformancePage() {
               <br className="hidden md:block" />
               <span className="gradient-text"> that doesn&apos;t slow you down</span>
             </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed max-w-3xl mx-auto mb-10">
+            <p className="text-xl text-muted-foreground leading-relaxed max-w-3xl mx-auto mb-6">
               Every number on this page was produced by running the public Nen
               SDK against real Next.js API routes, then saving the raw JSON.
-              The harness is open — reproduce it in five minutes.
+              The harness is open, so you can reproduce it.
+            </p>
+            <p className="text-sm text-muted-foreground max-w-2xl mx-auto mb-10 border-y border-border py-3">
+              Run dated 6 June 2026, before NEN-PROTOCOL-V3. V3 adds an X25519
+              leg and an HKDF key schedule to the handshake, so expect the
+              handshake figure to change on a re-run.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Link
@@ -125,7 +130,7 @@ export default function PerformancePage() {
                 See the numbers <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
               <Link
-                href="https://github.com/withnen/nen"
+                href="https://github.com/navneet1395/nen/tree/master/bench"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={buttonVariants({ variant: "outline", size: "lg" })}
@@ -212,12 +217,6 @@ export default function PerformancePage() {
             </p>
             <div className="space-y-4">
               {[
-                {
-                  tag: "SDK limitation",
-                  color: "bg-amber-500/10 dark:bg-amber-400/10 dark:bg-amber-400/10 text-amber-400 border-amber-500/20 dark:border-amber-400/20",
-                  title: "Encrypted GET requests are impossible",
-                  body: "withNen() requires an encrypted {ct, n} body on every request, but the Fetch standard forbids a body on GET. Consequence: all reads must use POST or PUT. Documented in the regression suite so any future change is caught automatically.",
-                },
                 {
                   tag: "Observation",
                   color: "bg-primary/10 text-primary border-primary/20",

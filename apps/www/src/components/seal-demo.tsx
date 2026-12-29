@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Lock, Unlock, ImageIcon, Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
 // Dogfooding: these come from @withnen/seal, re-exported by @withnen/client.
-import { generateSealKeypair, sealBlob, openObjectURL, type SealedMedia } from "@withnen/client";
+// Type-only here: the runtime import is dynamic, otherwise the sidebar's link
+// prefetch pulls the Wasm core into every docs page.
+import type { SealedMedia } from "@withnen/client";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 /**
@@ -16,6 +18,7 @@ import { trackMetaEvent } from "@/lib/meta-events";
  * page; in production the secret key never leaves your backend.
  */
 export function SealDemo() {
+  const sdk = useRef<typeof import("@withnen/client") | null>(null);
   const keys = useRef<{ publicKey: Uint8Array; secretKey: Uint8Array } | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,14 +29,19 @@ export function SealDemo() {
   const [sealed, setSealed] = useState<SealedMedia | null>(null);
 
   useEffect(() => {
-    try {
-      keys.current = generateSealKeypair();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setReady(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
+    let cancelled = false;
+    import("@withnen/client")
+      .then((mod) => {
+        if (cancelled) return;
+        sdk.current = mod;
+        keys.current = mod.generateSealKeypair();
+        setReady(true);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      });
     return () => {
+      cancelled = true;
       if (origUrl) URL.revokeObjectURL(origUrl);
       if (decUrl) URL.revokeObjectURL(decUrl);
     };
@@ -41,7 +49,8 @@ export function SealDemo() {
   }, []);
 
   async function run(blob: Blob, source: "upload" | "sample") {
-    if (!keys.current) return;
+    if (!keys.current || !sdk.current) return;
+    const { sealBlob, openObjectURL } = sdk.current;
     setBusy(true);
     setError(null);
     void trackMetaEvent("DemoInteracted", {

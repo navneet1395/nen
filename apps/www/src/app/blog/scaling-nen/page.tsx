@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "Scaling Nen: one box to a global fleet | Nen Blog",
+  title: "Scaling Nen: one box to a global fleet",
   description:
     "How Nen scales behind load balancers, autoscalers, serverless, gateways, and multiple backends — with zero new code. The session lives in a shared SessionStore, not a process, so the app tier stays stateless and needs no sticky sessions.",
   openGraph: {
@@ -47,7 +47,8 @@ export default function ScalingNenPost() {
             <p className="text-lg text-muted-foreground leading-relaxed">
               The question we get most: <em>&quot;I don&apos;t run one server — I run a fleet
               behind a gateway. Does this even work?&quot;</em> Short answer: <strong>yes, with
-              zero new code.</strong> It&apos;s the same stateless-app-tier + shared-store design
+              zero new code.</strong>{" "}
+            It&apos;s the same stateless-app-tier + shared-store design
               you already run for every other stateful thing in your stack.
             </p>
           </div>
@@ -111,7 +112,8 @@ UpstashSessionStore    → same, over REST — works in Edge runtimes
             A client handshakes <em>per origin</em>. If you split a monolith into services on
             different origins, each service that terminates a Nen session runs the handshake route
             and shares a store (its own, or a common one). Within one logical backend, all the
-            replicas share <strong>one</strong> store — that&apos;s the fleet case above.
+            replicas share <strong>one</strong>{" "}
+            store — that&apos;s the fleet case above.
           </P>
 
           <H2>Where multi-recipient fits (and where it doesn&apos;t)</H2>
@@ -124,7 +126,8 @@ UpstashSessionStore    → same, over REST — works in Edge runtimes
             What&apos;s <em>different</em> is serving content to <strong>N independent
             organizations that each hold their own key</strong> — that&apos;s a multi-recipient
             envelope, a separate design we&apos;ve deliberately{" "}
-            <Link href="/roadmap" className="text-primary hover:underline">deferred</Link> until a
+            <Link href="/roadmap" className="text-primary hover:underline">deferred</Link>{" "}
+            until a
             design partner needs it (it requires a key directory). Don&apos;t conflate the two: a
             big fleet is easy; many distinct key-holders is the harder, later problem.
           </P>

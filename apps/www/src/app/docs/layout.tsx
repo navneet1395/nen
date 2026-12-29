@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { DocsSidebar } from "@/components/docs-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
+
+export const metadata: Metadata = {
+  title: { template: "%s | Nen Docs", default: "Nen Docs" },
+};
 
 export default function DocsLayout({
   children,
@@ -12,7 +17,7 @@ export default function DocsLayout({
     <div className="flex flex-col min-h-screen relative bg-background">
       {/* Navigation */}
       <header className="sticky top-0 z-50 w-full">
-        <div className="mx-4 mt-4 rounded-2xl glass-strong border border-border">
+        <div className="mx-4 mt-4 rounded-2xl glass-nav border border-border">
           <div className="container mx-auto max-w-6xl px-4 flex h-14 items-center justify-between">
             <Link
               href="/"
@@ -56,7 +61,7 @@ export default function DocsLayout({
         </aside>
 
         {/* Content */}
-        <main className="flex-1 prose prose-zinc dark:prose-invert max-w-none prose-pre:bg-[var(--code-bg)] prose-pre:border prose-pre:border-border prose-code:text-primary prose-headings:scroll-mt-20 prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground/80">
+        <main className="flex-1 min-w-0 prose prose-zinc dark:prose-invert max-w-none prose-pre:bg-[var(--code-bg)] prose-pre:border prose-pre:border-border prose-code:text-[#0369a1] dark:prose-code:text-primary prose-code:before:content-none prose-code:after:content-none prose-headings:scroll-mt-20 prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground/80">
           <div className="p-2 md:p-4">{children}</div>
         </main>
       </div>

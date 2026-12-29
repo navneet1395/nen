@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "Roadmap | Nen — Post-Quantum Payload Encryption",
+  title: "Roadmap",
   description:
     "Where Nen is headed: what shipped in NEN-PROTOCOL-V3, what's in progress, what we're exploring, and what we have deliberately decided not to build. No dates — security ships when it's right.",
   openGraph: {

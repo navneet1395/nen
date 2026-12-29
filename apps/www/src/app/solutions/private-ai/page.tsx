@@ -9,7 +9,7 @@ import { ArrowRight, Check, Lock, ShieldCheck, Sparkles, X } from "lucide-react"
 const PAGE_URL = "https://withnen.com/solutions/private-ai";
 
 export const metadata: Metadata = {
-  title: "Private AI and LLM Prompt Encryption | Nen",
+  title: "Private AI and LLM Prompt Encryption",
   description:
     "Hide LLM prompts and streamed tokens from your own stack and intermediaries with @withnen/ai and NEN-PROTOCOL-V3. Does not hide prompts from the model provider.",
   keywords: [

@@ -1,32 +1,39 @@
-import React from "react";
-
 /**
  * Renders a pixel-art sprite from a string grid. Each char maps to a palette
- * colour; "." (or space) is transparent. Rendered as crisp SVG rects so it
- * stays sharp at any scale.
+ * colour; "." (or space) is transparent. Horizontal runs of one colour become a
+ * single rect, so a 14x13 sprite costs ~50 nodes instead of ~150.
  */
-export const NenSprite: React.FC<{
-  grid: string[];
+export function NenSprite({
+  grid,
+  palette,
+  pixel = 8,
+  className,
+}: {
+  grid: readonly string[];
   palette: Record<string, string>;
-  pixel?: number; // size of one pixel, in px
-  style?: React.CSSProperties;
+  /** Size of one sprite pixel, in CSS px. */
+  pixel?: number;
   className?: string;
-}> = ({ grid, palette, pixel = 8, style, className }) => {
+}) {
   const rows = grid.length;
   const cols = Math.max(...grid.map((r) => r.length));
   const rects: React.ReactNode[] = [];
 
-  for (let y = 0; y < rows; y++) {
-    const row = grid[y];
-    for (let x = 0; x < row.length; x++) {
+  grid.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
       const ch = row[x];
+      let end = x + 1;
+      while (end < row.length && row[end] === ch) end++;
       const fill = palette[ch];
-      if (!fill) continue; // "." / space / unknown = transparent
-      rects.push(
-        <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} />,
-      );
+      if (fill) {
+        rects.push(
+          <rect key={`${x}-${y}`} x={x} y={y} width={end - x + 0.02} height={1.02} fill={fill} />,
+        );
+      }
+      x = end;
     }
-  }
+  });
 
   return (
     <svg
@@ -34,10 +41,10 @@ export const NenSprite: React.FC<{
       height={rows * pixel}
       viewBox={`0 0 ${cols} ${rows}`}
       shapeRendering="crispEdges"
-      style={style}
       className={className}
+      aria-hidden="true"
     >
       {rects}
     </svg>
   );
-};
+}

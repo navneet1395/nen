@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "FAQ | Nen — Post-Quantum Payload Encryption",
+  title: "FAQ",
   description:
     "Honest answers to the hardest questions about Nen: what it protects that Cloudflare doesn't, harvest-now-decrypt-later, performance overhead, compliance, the open-source trap, and more.",
   openGraph: {
@@ -212,7 +212,8 @@ const SECTIONS: FAQSection[] = [
             </p>
             <ul className="list-disc list-inside mt-3 space-y-2 text-muted-foreground">
               <li>
-                <strong>HIPAA</strong> requires &quot;reasonable and appropriate&quot; technical
+                <strong>HIPAA</strong>{" "}
+                requires &quot;reasonable and appropriate&quot; technical
                 safeguards. An OCR auditor asking about your encryption posture in 2026, after NIST
                 published FIPS 203, has a higher adequacy bar than in 2020.
               </li>

@@ -6,7 +6,7 @@ import { Check, X, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Why not just use Cloudflare / HTTPS? | Nen",
+  title: "Why not just use Cloudflare / HTTPS?",
   description:
     "TLS protects the channel; Nen protects the payload. Cloudflare and AWS already ship post-quantum TLS for free — but the payload becomes plaintext the instant TLS terminates. Here is exactly where Nen is additive, and where it is not.",
   keywords: [
@@ -214,8 +214,7 @@ export default function WhyNotCloudflare() {
           </ul>
           <p className="text-muted-foreground/80 leading-relaxed">
             We do not claim HNDL protection that PQ-TLS already provides on the
-            public transit leg. Overlapping that claim is how we&apos;d lose
-            credibility with the exact buyer we want.
+            public transit leg.
           </p>
 
           {/* CTA */}
@@ -224,8 +223,7 @@ export default function WhyNotCloudflare() {
               Read the proof, not just the pitch
             </h2>
             <p className="text-muted-foreground/80 mb-6 max-w-xl mx-auto">
-              The threat model and protocol spec are public. The compliance
-              buyer reads these before trusting anyone.
+              The threat model and protocol spec are public. Read them before you trust us.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link

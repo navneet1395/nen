@@ -1,7 +1,7 @@
 import { SequenceDiagram } from "@/components/sequence-diagram";
 
 export const metadata = {
-  title: "Protocol Spec — NEN-PROTOCOL-V3 | Nen Docs",
+  title: "Protocol Spec — NEN-PROTOCOL-V3",
   description: "The exact wire format: hybrid X25519 + ML-KEM-768 handshake with an HKDF-SHA256 key schedule (no key material on the wire), per-request X-Nen-Nonce header, base64 { ct } payloads, HMAC-SHA256 canonical string, 30s replay window, bidirectional encryption for every HTTP method, session resumption, rekey ratchet, transcript-bound identity. NEN-PROTOCOL-V3.",
 };
 

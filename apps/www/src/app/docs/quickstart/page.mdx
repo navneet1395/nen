@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Quickstart | Nen Docs",
+  title: "Quickstart",
   description: "Zero to an encrypted API call in ten lines. Install @withnen/client and @withnen/server, mount the session route, protect an endpoint, call nenFetch. TLS + Nen.",
 };
 
@@ -7,15 +7,7 @@ export const metadata = {
 
 From zero to an encrypted API call in about ten lines. TLS stays exactly as it is — Nen adds the layer that survives TLS termination.
 
-## 1. Scaffold
-
-```bash
-npx create-nen-app
-```
-
-This detects your Next.js App Router project, installs `@withnen/client` and `@withnen/server`, patches `next.config.ts` for WebAssembly, and generates the session routes.
-
-Already have a project? Install manually:
+## 1. Install
 
 ```bash
 npm install @withnen/client @withnen/server

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "Blog | Nen — Post-Quantum Payload Encryption",
+  title: "Blog",
   description:
     "Engineering and security writing from the Nen team — how the protocol works, how it scales, and the honest trade-offs behind post-quantum payload encryption.",
   openGraph: {

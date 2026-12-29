@@ -48,7 +48,7 @@ export function SequenceDiagram({
             const Icon = p.type ? IconMap[p.type] : null;
             return (
               <div key={p.id} className="flex-1 flex flex-col items-center">
-                <div className="px-4 py-2 bg-primary/50 rounded-xl border border-border shadow-sm text-sm font-semibold flex items-center gap-2 text-foreground">
+                <div className="px-4 py-2 bg-[color-mix(in_srgb,var(--color-primary)_45%,hsl(var(--background)))] rounded-xl border border-border shadow-sm text-sm font-semibold flex items-center gap-2 text-foreground">
                   {Icon && <Icon className="w-4 h-4 text-muted-foreground/80" />}
                   {p.name}
                 </div>
@@ -140,7 +140,7 @@ function StepRow({
             className={cn(
               "absolute top-2 left-0 w-6 h-[calc(100%-8px)] border-t-2 border-b-2 border-r-2 rounded-r-xl z-0 transition-colors",
               lineClass,
-              step.animated && "border-dashed animate-pulse",
+              step.animated && "border-dashed",
             )}
           />
 
@@ -153,11 +153,11 @@ function StepRow({
           />
 
           <div className="pl-10 flex flex-col items-start pt-0">
-            <div className="text-[11px] font-semibold bg-primary/50 px-2 py-0.5 border border-border rounded-md z-10 mb-2 shadow-sm text-foreground">
+            <div className="text-[11px] font-semibold bg-[color-mix(in_srgb,var(--color-primary)_45%,hsl(var(--background)))] px-2 py-0.5 border border-border rounded-md z-10 mb-2 shadow-sm text-foreground">
               {step.label}
             </div>
             {step.body && (
-              <div className="bg-muted/30 backdrop-blur-sm border border-border rounded-md p-2.5 text-[11px] font-mono z-10 text-muted-foreground/80 whitespace-pre-wrap break-all shadow-sm relative group-hover:border-primary/30 transition-colors w-max max-w-full">
+              <div className="bg-muted/30 border border-border rounded-md p-2.5 text-[11px] font-mono z-10 text-muted-foreground/80 whitespace-pre-wrap break-all shadow-sm relative group-hover:border-primary/30 transition-colors w-max max-w-full">
                 {step.body}
               </div>
             )}
@@ -184,7 +184,7 @@ function StepRow({
         className="absolute top-2 bottom-2 flex flex-col items-center z-10"
         style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
       >
-        <div className="text-[11px] font-semibold bg-primary/50 px-2.5 py-0.5 border border-border rounded-full z-10 mb-2 shadow-sm text-foreground whitespace-nowrap">
+        <div className="text-[11px] font-semibold bg-[color-mix(in_srgb,var(--color-primary)_45%,hsl(var(--background)))] px-2.5 py-0.5 border border-border rounded-full z-10 mb-2 shadow-sm text-foreground whitespace-nowrap">
           {step.label}
         </div>
 
@@ -193,17 +193,13 @@ function StepRow({
           className={cn(
             "absolute top-3.5 left-0 right-0 h-[2px] z-0 flex items-center transition-colors",
             lineClass,
-            step.animated && "animate-pulse", // simple animation
           )}
         >
-          {/* Animated dashes using gradient trick */}
+          {/* Dashes mark the encrypted hops */}
           {step.animated && (
             <div className="absolute inset-0 overflow-hidden">
               <div
-                className={cn(
-                  "w-[200%] h-full opacity-50",
-                  isRight ? "animate-flow" : "animate-flow-reverse",
-                )}
+                className="w-full h-full opacity-60"
                 style={{
                   background:
                     "repeating-linear-gradient(to right, transparent, transparent 5px, currentColor 5px, currentColor 10px)",
@@ -225,7 +221,7 @@ function StepRow({
         </div>
 
         {step.body && (
-          <div className="bg-muted/30 backdrop-blur-sm border border-border rounded-md p-2.5 text-[11px] font-mono z-10 text-muted-foreground/80 whitespace-pre-wrap break-all shadow-sm relative mt-1 group-hover:border-primary/30 transition-colors text-left w-max max-w-[90%] mx-auto">
+          <div className="bg-muted/30 border border-border rounded-md p-2.5 text-[11px] font-mono z-10 text-muted-foreground/80 whitespace-pre-wrap break-all shadow-sm relative mt-1 group-hover:border-primary/30 transition-colors text-left w-max max-w-[90%] mx-auto">
             {step.body}
           </div>
         )}

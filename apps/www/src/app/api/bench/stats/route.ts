@@ -7,6 +7,8 @@
  * and must never be deployed to production.
  */
 export async function GET() {
+  if (process.env.VERCEL) return new Response("Not Found", { status: 404 });
+
   const mem = process.memoryUsage();
   const cpu = process.cpuUsage();
   return Response.json({

@@ -157,7 +157,7 @@ export function InteractiveDemo() {
       <CardHeader className="border-b border-border bg-muted/30 pb-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <WebNenGuardian pixel={4} state={isPlaying ? 'alert' : 'idle'} aura={false} />
+            <WebNenGuardian pixel={4} alert={isPlaying} />
             <div>
               <CardTitle className="flex items-center gap-2 text-xl text-foreground">
                 <Zap className="h-5 w-5 text-primary" />

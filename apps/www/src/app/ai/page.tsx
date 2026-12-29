@@ -9,7 +9,7 @@ import { CodeBlock } from "@/components/code-block";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Secure AI — Encrypt LLM prompts across your stack | Nen",
+  title: "Secure AI — Encrypt LLM prompts across your stack",
   description:
     "Nen encrypts AI prompts and streamed tokens end-to-end from the user's browser to your own backend — your CDN, edge, logs, and proxies see only ciphertext. Honest scope: it does not hide prompts from the model provider, which must decrypt to run inference. For encrypt-LLM-prompts compliance.",
   keywords: [
@@ -32,7 +32,7 @@ export default function AIPage() {
 
           <div className="max-w-5xl mx-auto text-center relative z-10">
             <div className="inline-flex items-center rounded-full border border-primary/20 px-4 py-1.5 text-xs font-semibold bg-primary/5 text-primary mb-6 backdrop-blur-sm">
-              <Sparkles className="w-3.5 h-3.5 mr-1.5" /> The v1 wedge — Secure AI SDK
+              <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Secure AI SDK
             </div>
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-6 leading-tight">
               Encrypt LLM prompts{" "}
@@ -103,7 +103,8 @@ const stream = ai.chat.completions.stream({
               <CardContent className="text-sm text-muted-foreground/80 leading-relaxed">
                 Hiding the prompt from the{" "}
                 <strong className="text-foreground/80">model provider</strong>{" "}
-                (OpenAI, Anthropic, etc.). The provider <em>must</em> see
+                (OpenAI, Anthropic, etc.). The provider <em>must</em>{" "}
+                see
                 plaintext to run inference — you cannot do inference on
                 ciphertext. We will never claim &ldquo;the provider never sees
                 your prompts.&rdquo;
@@ -113,8 +114,8 @@ const stream = ai.chat.completions.stream({
 
           <div className="rounded-2xl border border-border glass-strong p-6 md:p-8 my-8">
             <p className="text-lg leading-relaxed text-foreground/80">
-              The honest pitch:{" "}
-              <em className="text-white">
+              In one sentence:{" "}
+              <em className="text-foreground">
                 &ldquo;Your users&apos; prompts never appear in plaintext
                 anywhere across your own stack — your edge, your logs, your
                 proxies, your vendors-in-the-middle — only inside the one
@@ -166,15 +167,14 @@ const stream = ai.chat.completions.stream({
             />
           </div>
 
-          {/* Why this wedge wins */}
+          {/* Why AI traffic */}
           <h2 className="text-2xl font-bold tracking-tight mt-12 mb-4">
-            Why AI is the wedge
+            Why AI traffic needs this first
           </h2>
           <ul className="space-y-3 mb-6">
             {[
-              "AI apps already stream sensitive data — prompts, PHI, legal context, financial records — through many hops of your own infrastructure.",
-              "Health, legal, and fintech AI companies feel this pain today and carry budget and compliance urgency.",
-              "Secure streaming is a rare, defensible niche — most PQC projects stop at request/response. nenStream already does chunked, authenticated SSE.",
+              "AI apps stream sensitive data (prompts, PHI, legal context, financial records) through many hops of your own infrastructure.",
+              "Responses arrive as a token stream, so encrypting a single request and response is not enough. nenStream encrypts and authenticates every SSE chunk.",
             ].map((item) => (
               <li key={item} className="flex items-start gap-3">
                 <Check className="w-5 h-5 text-primary mt-0.5 shrink-0" />
